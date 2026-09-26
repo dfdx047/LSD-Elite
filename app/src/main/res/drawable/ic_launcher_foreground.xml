@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Pinos do chip -->
+    <path android:pathData="M42,31v6M50,31v6M58,31v6M66,31v6M42,71v6M50,71v6M58,71v6M66,71v6M27,45h6M27,54h6M27,63h6M75,45h6M75,54h6M75,63h6" android:strokeColor="#FF8AB4FF"
+        android:strokeWidth="2.4" android:strokeLineCap="round" />
+    <!-- Corpo do chip -->
+    <path android:pathData="M37,37h34a4,4 0 0 1 4,4v26a4,4 0 0 1 -4,4h-34a4,4 0 0 1 -4,-4v-26a4,4 0 0 1 4,-4z" android:strokeWidth="2.6">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="33" android:startY="37"
+                android:endX="75" android:endY="71"
+                android:startColor="#FF7CF5FF" android:endColor="#FFB388FF" />
+        </aapt:attr>
+    </path>
+    <!-- Rede neural -->
+    <path android:pathData="M45,47L54,54M63,47L54,54M45,61L54,54M63,61L54,54M45,47L45,61M63,47L63,61" android:strokeColor="#CCE0E7FF"
+        android:strokeWidth="1.6" android:strokeLineCap="round" />
+    <!-- Neurônios -->
+    <path android:fillColor="#FF7CF5FF"
+        android:pathData="M45,47m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M45,61m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#FFB388FF"
+        android:pathData="M63,47m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0M63,61m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M54,54m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
+</vector>

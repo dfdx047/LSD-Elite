@@ -1,0 +1,301 @@
+package com.dfdx047.lsdelite.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.dfdx047.lsdelite.ai_engine.ContentPart
+import com.dfdx047.lsdelite.ai_engine.DeviceMemory
+import com.dfdx047.lsdelite.ai_engine.DeviceThermal
+import com.dfdx047.lsdelite.ai_engine.HardwareGuard
+import com.dfdx047.lsdelite.ai_engine.LlmTurn
+import com.dfdx047.lsdelite.ai_engine.SimulatedLlmEngine
+import com.dfdx047.lsdelite.data.repository.AppPreferences
+import com.dfdx047.lsdelite.data.repository.ModelStatus
+import com.dfdx047.lsdelite.di.AppContainer
+import com.dfdx047.lsdelite.model.AiModel
+import com.dfdx047.lsdelite.model.Attachment
+import com.dfdx047.lsdelite.model.ChatMessage
+import com.dfdx047.lsdelite.model.ChatMode
+import com.dfdx047.lsdelite.model.Conversation
+import com.dfdx047.lsdelite.model.Folder
+import com.dfdx047.lsdelite.model.ModelCatalog
+import com.dfdx047.lsdelite.model.ModelKind
+import com.dfdx047.lsdelite.model.Role
+import com.dfdx047.lsdelite.model.splitThinking
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Um modelo no seletor do topo, com o status de download. */
+data class ModelOption(
+    val model: AiModel,
+    val status: ModelStatus,
+    val deviceRamGb: Int = 0,
+    /** Indicado para o chip + RAM deste aparelho (ver HardwareGuard). */
+    val recommended: Boolean = false,
+) {
+    /** true quando o aparelho tem menos RAM que o recomendado para o modelo. */
+    val ramWarning: Boolean get() = deviceRamGb in 1 until model.recommendedRamGb
+}
+
+data class ChatUiState(
+    val conversationId: Long? = null,
+    val title: String = "",
+    val folder: Folder? = null,
+    val messages: List<ChatMessage> = emptyList(),
+    val isGenerating: Boolean = false,
+    val model: AiModel = ModelCatalog.textModels.first(),
+    val modelStatus: ModelStatus = ModelStatus.NotDownloaded,
+    val models: List<ModelOption> = emptyList(),
+    val thinking: Boolean = false,
+    val isSimulated: Boolean = false,
+    val hardwareSupported: Boolean = true,
+    val userName: String = "",
+    val error: String? = null,
+    /** Aviso não bloqueante (memória, temperatura…). */
+    val notice: String? = null,
+    /** Chip ainda não validado (aviso fixo na tela vazia). */
+    val untestedChip: String? = null,
+    val liveVoiceMale: Boolean = false,
+) {
+    val mode: ChatMode get() = model.chatMode
+    val modelReady: Boolean get() = modelStatus == ModelStatus.Ready
+}
+
+val AiModel.chatMode: ChatMode get() = if (kind == ModelKind.LLM_CODER) ChatMode.CODER else ChatMode.GENERAL
+
+/**
+ * Uma conversa = uma sessão, com histórico próprio salvo no Room. A geração em si roda no
+ * [com.dfdx047.lsdelite.background.GenerationManager] (escopo do app), então sair da tela ou
+ * fechar o app não corta a resposta.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatViewModel(
+    private val handle: SavedStateHandle,
+    private val container: AppContainer,
+) : ViewModel() {
+
+    private val chat = container.chatRepository
+    private val models = container.modelRepository
+    private val generation = container.generation
+    private val llm = container.llmService
+
+    /** Pasta em que uma conversa NOVA vai ser criada (quando aberta de dentro de uma pasta). */
+    private val folderIdArg: Long? = handle.get<Long>(ARG_FOLDER)?.takeIf { it >= 0 }
+    private val conversationId = MutableStateFlow(handle.get<Long>(ARG_CONVERSATION)?.takeIf { it >= 0 })
+    private val selectedModelId = MutableStateFlow<String?>(null)
+    private val localError = MutableStateFlow<String?>(null)
+    private val notice = MutableStateFlow<String?>(null)
+
+    private val recommendedIds = setOf(
+        HardwareGuard.recommendedTextModelId(container.deviceRamGb),
+        HardwareGuard.recommendedCoderModelId(container.deviceRamGb),
+    )
+
+    private val prefs: StateFlow<AppPreferences> =
+        container.preferences.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, AppPreferences())
+
+    private val conversation = conversationId.flatMapLatest { id ->
+        if (id == null) flowOf(null) else chat.observeConversation(id)
+    }
+    private val persisted = conversationId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyList()) else chat.messages(id)
+    }
+    private val folder = combine(conversation, chat.folders) { conv, folders ->
+        val fid = conv?.folderId ?: folderIdArg
+        folders.firstOrNull { it.id == fid }
+    }
+
+    private data class ConversationData(val conv: Conversation?, val messages: List<ChatMessage>, val folder: Folder?)
+    private data class Live(val replies: Map<Long, String>, val errors: Map<Long, String>)
+
+    val uiState: StateFlow<ChatUiState> = combine(
+        combine(conversation, persisted, folder) { c, m, f -> ConversationData(c, m, f) },
+        combine(generation.replies, generation.chatErrors) { r, e -> Live(r, e) },
+        models.status,
+        prefs,
+        combine(selectedModelId, localError, notice) { s, e, n -> Triple(s, e, n) },
+    ) { data, live, statuses, p, (selected, error, noticeText) ->
+        val id = data.conv?.id
+        val model = resolveModel(selected, data.conv, p, statuses)
+        val reply = id?.let { live.replies[it] }
+        val messages = if (reply != null) {
+            data.messages + ChatMessage(id = LIVE_ID, role = Role.ASSISTANT, content = reply, isStreaming = true)
+        } else {
+            data.messages
+        }
+        ChatUiState(
+            conversationId = id,
+            title = data.conv?.title.orEmpty(),
+            folder = data.folder,
+            messages = messages,
+            isGenerating = reply != null,
+            model = model,
+            modelStatus = statuses[model.id] ?: ModelStatus.NotDownloaded,
+            models = ModelCatalog.textModels.map {
+                ModelOption(it, statuses[it.id] ?: ModelStatus.NotDownloaded, container.deviceRamGb, it.id in recommendedIds)
+            },
+            untestedChip = HardwareGuard.untestedWarning,
+            liveVoiceMale = p.liveVoiceMale,
+            thinking = p.thinking,
+            isSimulated = llm.engine is SimulatedLlmEngine,
+            hardwareSupported = HardwareGuard.isSnapdragon,
+            userName = p.userName,
+            error = error ?: id?.let { live.errors[it] },
+            notice = noticeText,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState())
+
+    init {
+        conversationId.value?.let { container.notifier.cancelReply(it) }
+    }
+
+    private fun resolveModel(
+        selected: String?,
+        conv: Conversation?,
+        p: AppPreferences,
+        statuses: Map<String, ModelStatus>,
+    ): AiModel {
+        val explicit = (selected ?: conv?.modelId)?.let { ModelCatalog.byId(it) }
+        if (explicit != null) return explicit
+        val kind = if (p.primaryMode == ChatMode.CODER) ModelKind.LLM_CODER else ModelKind.LLM_CHAT
+        val last = (if (kind == ModelKind.LLM_CODER) p.lastCoderModelId else p.lastChatModelId)?.let { ModelCatalog.byId(it) }
+        if (last != null) return last
+        val ofKind = ModelCatalog.ofKind(kind)
+        return ofKind.firstOrNull { statuses[it.id] == ModelStatus.Ready } ?: ofKind.first()
+    }
+
+    fun selectModel(model: AiModel) {
+        selectedModelId.value = model.id
+        viewModelScope.launch {
+            container.preferences.setLastModel(model.chatMode, model.id)
+            conversationId.value?.let { chat.setConversationModel(it, model.id, model.chatMode) }
+        }
+    }
+
+    fun setThinking(enabled: Boolean) = viewModelScope.launch { container.preferences.setThinking(enabled) }
+
+    fun setLiveVoiceMale(male: Boolean) = viewModelScope.launch { container.preferences.setLiveVoiceMale(male) }
+
+    fun downloadModel(model: AiModel) = models.download(model)
+
+    fun cancelDownload(model: AiModel) = models.cancel(model)
+
+    fun dismissError() {
+        localError.value = null
+        conversationId.value?.let { generation.dismissChatError(it) }
+    }
+
+    fun dismissNotice() {
+        notice.value = null
+    }
+
+    fun stop() {
+        conversationId.value?.let { generation.stopChat(it) }
+    }
+
+    /**
+     * Envia a mensagem. O texto do campo fica na tela (não passa por aqui enquanto digita).
+     * Com [editingMessageId], a mensagem editada e tudo depois dela são apagados antes — a
+     * conversa é refeita a partir dali.
+     */
+    fun send(text: String, attachment: Attachment?, editingMessageId: Long? = null): Boolean {
+        val state = uiState.value
+        val clean = text.trim()
+        if (state.isGenerating || (clean.isEmpty() && attachment == null)) return false
+        val model = state.model
+        if (!state.modelReady) {
+            localError.value = "Baixe o ${model.shortName} para conversar (toque no nome do modelo lá em cima)."
+            return false
+        }
+
+        viewModelScope.launch {
+            val p = container.preferences.preferences.first()
+            val mode = model.chatMode
+            val convId = conversationId.value ?: chat.createConversation(
+                mode = mode,
+                firstPrompt = clean.ifBlank { attachment?.name.orEmpty() },
+                folderId = folderIdArg,
+                modelId = model.id,
+            ).also {
+                conversationId.value = it
+                handle[ARG_CONVERSATION] = it
+            }
+            if (editingMessageId != null && editingMessageId > 0) chat.deleteMessagesFrom(convId, editingMessageId)
+            chat.addMessage(convId, Role.USER, clean, attachment)
+
+            val conv = chat.conversation(convId)
+            val folder = conv?.folderId?.let { chat.folder(it) }
+            val thinking = p.thinking && model.supportsThinking
+            if (!llm.isLoaded(model, thinking) && llm.engine.requiresWeights) {
+                notice.value = DeviceMemory.lowMemoryWarning(container.appContext, model)
+                    ?: DeviceThermal.warning(container.appContext)
+            }
+            val turns = buildTurns(convId, clean, attachment, model)
+            generation.startChat(
+                conversationId = convId,
+                title = conv?.title ?: clean.take(60),
+                model = model,
+                thinking = thinking,
+                turns = turns,
+                systemPrompt = systemPrompt(mode, p.userName, folder, model, thinking),
+            )
+        }
+        return true
+    }
+
+    /** Histórico recente como texto (sem o raciocínio do Qwen3) + a mensagem atual com o anexo. */
+    private suspend fun buildTurns(convId: Long, text: String, attachment: Attachment?, model: AiModel): List<LlmTurn> {
+        val history = chat.history(convId).dropLast(1).takeLast(MAX_HISTORY)
+        val past = history.map { msg ->
+            val note = msg.attachment?.let { "[anexo anterior: ${it.name}]\n" }.orEmpty()
+            val content = if (msg.role == Role.ASSISTANT) splitThinking(msg.content).answer else msg.content
+            LlmTurn(msg.role, listOf(ContentPart.Text(note + content)))
+        }
+        val current = LlmTurn(Role.USER, container.multimodal.build(text, attachment, model.supportsVision))
+        return past + current
+    }
+
+    private fun systemPrompt(mode: ChatMode, userName: String, folder: Folder?, model: AiModel, thinking: Boolean) =
+        buildString {
+            when (mode) {
+                ChatMode.GENERAL -> append(
+                    "Você é o LSD Elite, um assistente de IA que roda 100% offline em um Snapdragon. " +
+                        "Responda no idioma do usuário, com clareza e objetividade. Use Markdown quando ajudar.",
+                )
+                ChatMode.CODER -> append(
+                    "${SimulatedLlmEngine.CODER_TAG} Você é o LSD Elite Coder, especialista em engenharia de software. " +
+                        "Foque em código: escreva, revise e explique. Sempre coloque código em blocos Markdown " +
+                        "com a linguagem indicada (ex.: ```kotlin). Seja conciso fora dos blocos de código.",
+                )
+            }
+            if (userName.isNotBlank()) append("\nO usuário se chama $userName.")
+            if (folder != null && folder.instructions.isNotBlank()) {
+                append("\n\nInstruções do projeto \"${folder.name}\" (valem para toda esta conversa):\n")
+                append(folder.instructions)
+            }
+            // Qwen3: chave suave de raciocínio (reforça o enable_thinking do carregamento).
+            if (model.supportsThinking) append(if (thinking) "\n/think" else "\n/no_think")
+        }
+
+    companion object {
+        const val ARG_CONVERSATION = "conversationId"
+        const val ARG_FOLDER = "folderId"
+        private const val LIVE_ID = -1L
+        private const val MAX_HISTORY = 12
+
+        val Factory = viewModelFactory {
+            initializer { ChatViewModel(createSavedStateHandle(), appContainer()) }
+        }
+    }
+}

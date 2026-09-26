@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "Qwen/Qwen3-8B-GGUF",
+      "displayName": "Qwen3 8B (GGUF Q4_K_M · GenieX)",
+      "shortName": "Qwen3 8B",
+      "tagline": "O mais capaz · tem modo pensar",
+      "kind": "LLM_CHAT",
+      "geniexModel": "Qwen/Qwen3-8B-GGUF",
+      "precision": "Q4_K_M",
+      "runtime": "llama_cpp",
+      "sizeMb": 5030,
+      "license": "Apache-2.0",
+      "commercialUse": true,
+      "supportsThinking": true,
+      "channel": "stable",
+      "minAppVersion": 1
+    },
+    {
+      "id": "exemplo/NovoModelo-GGUF",
+      "displayName": "Novo modelo (exemplo)",
+      "shortName": "Novo 4B",
+      "tagline": "Acabou de sair",
+      "kind": "LLM_CHAT",
+      "geniexModel": "exemplo/NovoModelo-GGUF",
+      "precision": "Q4_K_M",
+      "runtime": "llama_cpp",
+      "sizeMb": 2600,
+      "license": "Apache-2.0",
+      "commercialUse": true,
+      "supportsThinking": false,
+      "channel": "latest",
+      "minAppVersion": 2
+    }
+  ]
+}

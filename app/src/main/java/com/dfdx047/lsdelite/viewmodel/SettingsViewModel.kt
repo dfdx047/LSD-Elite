@@ -1,0 +1,106 @@
+package com.dfdx047.lsdelite.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.dfdx047.lsdelite.ai_engine.HardwareGuard
+import com.dfdx047.lsdelite.data.repository.AppPreferences
+import com.dfdx047.lsdelite.data.repository.ModelStatus
+import com.dfdx047.lsdelite.di.AppContainer
+import com.dfdx047.lsdelite.model.AiModel
+import com.dfdx047.lsdelite.model.ChatMode
+import com.dfdx047.lsdelite.model.ModelCatalog
+import com.dfdx047.lsdelite.model.ModelKind
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class HardwareInfo(
+    val socName: String,
+    val supported: Boolean,
+    val llmBackend: String,
+    val diffusionBackend: String,
+    val tested: Boolean,
+    val recommendedModel: String,
+    val imagesSupported: Boolean,
+    val ramGb: Int,
+)
+
+class SettingsViewModel(private val container: AppContainer) : ViewModel() {
+    private val prefsRepo = container.preferences
+
+    val preferences: StateFlow<AppPreferences> =
+        prefsRepo.preferences.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppPreferences())
+
+    val hardware = HardwareInfo(
+        socName = HardwareGuard.friendlyName,
+        supported = HardwareGuard.isSnapdragon,
+        llmBackend = container.llmService.engine.backendName,
+        diffusionBackend = container.diffusionService.engine.backendName,
+        tested = HardwareGuard.chip.tested,
+        recommendedModel = ModelCatalog.byId(HardwareGuard.recommendedTextModelId(container.deviceRamGb))?.shortName.orEmpty(),
+        imagesSupported = HardwareGuard.chip.imagesSupported,
+        ramGb = container.deviceRamGb,
+    )
+
+    fun setUserName(name: String) = viewModelScope.launch { prefsRepo.setUserName(name) }
+    fun setPrimaryMode(mode: ChatMode) = viewModelScope.launch { prefsRepo.setPrimaryMode(mode) }
+    fun setAmoled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setAmoled(enabled) }
+    fun setBackgroundGeneration(enabled: Boolean) = viewModelScope.launch { prefsRepo.setBackgroundGeneration(enabled) }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { SettingsViewModel(appContainer()) }
+        }
+    }
+}
+
+/** Gerenciador de modelos: vários downloads ao mesmo tempo, cada um com seu progresso. */
+class ModelsViewModel(private val container: AppContainer) : ViewModel() {
+    private val repo = container.modelRepository
+
+    val catalog: List<AiModel> = ModelCatalog.all
+    val status: StateFlow<Map<String, ModelStatus>> = repo.status
+
+    private val _storageBytes = MutableStateFlow(0L)
+    val storageBytes: StateFlow<Long> = _storageBytes.asStateFlow()
+
+    init {
+        viewModelScope.launch { repo.refreshGenieX() }
+        viewModelScope.launch {
+            repo.status
+                .map { map -> map.mapValues { (_, s) -> s::class } }
+                .distinctUntilChanged()
+                .collect { refreshStorage() }
+        }
+    }
+
+    fun download(model: AiModel) = repo.download(model)
+    fun cancel(model: AiModel) = repo.cancel(model)
+    fun delete(model: AiModel) = viewModelScope.launch {
+        if (model.kind == ModelKind.DIFFUSION) {
+            container.diffusionService.release()
+        }
+        repo.delete(model)
+    }
+
+    private fun refreshStorage() {
+        viewModelScope.launch {
+            _storageBytes.value = withContext(Dispatchers.IO) { repo.storageUsedBytes() }
+        }
+    }
+
+    companion object {
+        val Factory = viewModelFactory {
+            initializer { ModelsViewModel(appContainer()) }
+        }
+    }
+}

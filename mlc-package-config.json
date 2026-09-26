@@ -1,0 +1,29 @@
+{
+  "device": "android",
+  "model_list": [
+    {
+      "model": "HF://mlc-ai/Qwen2.5-7B-Instruct-q4f16_1-MLC",
+      "model_id": "Qwen2.5-7B-Instruct-q4f16_1-MLC",
+      "estimated_vram_bytes": 5500000000,
+      "bundle_weight": false
+    },
+    {
+      "model": "HF://mlc-ai/Qwen2.5-3B-Instruct-q4f16_1-MLC",
+      "model_id": "Qwen2.5-3B-Instruct-q4f16_1-MLC",
+      "estimated_vram_bytes": 2800000000,
+      "bundle_weight": false
+    },
+    {
+      "model": "HF://mlc-ai/Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC",
+      "model_id": "Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC",
+      "estimated_vram_bytes": 5500000000,
+      "bundle_weight": false
+    },
+    {
+      "model": "HF://mlc-ai/Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC",
+      "model_id": "Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC",
+      "estimated_vram_bytes": 2800000000,
+      "bundle_weight": false
+    }
+  ]
+}

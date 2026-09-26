@@ -1,0 +1,61 @@
+package com.dfdx047.lsdelite
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.decode.VideoFrameDecoder
+import com.dfdx047.lsdelite.ai_engine.GenieXLlmEngine
+import com.dfdx047.lsdelite.data.repository.RemoteCatalog
+import com.dfdx047.lsdelite.di.AppContainer
+import com.dfdx047.lsdelite.model.ModelCatalog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+class LsdEliteApp : Application(), ImageLoaderFactory {
+    lateinit var container: AppContainer
+        private set
+
+    private var startedActivities = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        // Catálogo remoto (se configurado): aplica o que já está em cache antes de montar o app.
+        ModelCatalog.install(RemoteCatalog.loadCached(this))
+        container = AppContainer(this)
+        container.appScope.launch { RemoteCatalog.refresh(this@LsdEliteApp, container.httpClient) }
+        // Adianta a inicialização do SDK do GenieX em background, para que o gerenciador de
+        // modelos e o primeiro load() de um modelo não paguem esse custo depois.
+        CoroutineScope(Dispatchers.Default).launch {
+            runCatching { GenieXLlmEngine.ensureSdkInitialized(this@LsdEliteApp) }
+        }
+
+        // Sabe se o app está visível: notificação de "resposta pronta" só quando não está.
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                startedActivities++
+                container.generation.appInForeground = true
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                container.generation.appInForeground = startedActivities > 0
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    /** Coil com decodificador de frames para o preview de vídeos anexados. */
+    override fun newImageLoader(): ImageLoader =
+        ImageLoader.Builder(this)
+            .components { add(VideoFrameDecoder.Factory()) }
+            .crossfade(true)
+            .build()
+}

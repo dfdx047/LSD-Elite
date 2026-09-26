@@ -1,0 +1,69 @@
+package com.dfdx047.lsdelite.di
+
+import android.content.Context
+import androidx.room.Room
+import com.dfdx047.lsdelite.ai_engine.DeviceMemory
+import com.dfdx047.lsdelite.ai_engine.DiffusionService
+import com.dfdx047.lsdelite.ai_engine.EngineFactory
+import com.dfdx047.lsdelite.ai_engine.LlmService
+import com.dfdx047.lsdelite.ai_engine.MultimodalContextBuilder
+import com.dfdx047.lsdelite.background.GenerationManager
+import com.dfdx047.lsdelite.background.GenerationNotifier
+import com.dfdx047.lsdelite.data.local.AppDatabase
+import com.dfdx047.lsdelite.data.repository.ChatRepository
+import com.dfdx047.lsdelite.data.repository.ImageRepository
+import com.dfdx047.lsdelite.data.repository.ModelRepository
+import com.dfdx047.lsdelite.data.repository.PreferencesRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+/** Injeção de dependências manual (sem Hilt para manter o build enxuto). */
+class AppContainer(context: Context) {
+    val appContext: Context = context.applicationContext
+
+    /** Escopo que sobrevive às telas: downloads e gerações continuam ao trocar de tela. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val httpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
+
+    private val database = Room.databaseBuilder(appContext, AppDatabase::class.java, "lsd_elite.db")
+        .addMigrations(AppDatabase.MIGRATION_1_2)
+        .build()
+
+    val chatRepository = ChatRepository(database.chatDao())
+    val modelRepository = ModelRepository(appContext, appScope, httpClient)
+    val imageRepository = ImageRepository(appContext)
+    val preferences = PreferencesRepository(appContext)
+    val multimodal = MultimodalContextBuilder(appContext)
+    val notifier = GenerationNotifier(appContext)
+
+    /** RAM total do aparelho em GB (para os avisos de "pode travar" nos modelos grandes). */
+    val deviceRamGb: Int = DeviceMemory.totalGb(appContext)
+
+    val llmService by lazy { LlmService(appContext, EngineFactory.createLlm(appContext), modelRepository) }
+    val diffusionService by lazy { DiffusionService(EngineFactory.createDiffusion(appContext), modelRepository) }
+
+    val generation = GenerationManager(
+        context = appContext,
+        scope = appScope,
+        chatRepo = chatRepository,
+        llm = { llmService },
+        diffusion = { diffusionService },
+        images = imageRepository,
+        notifier = notifier,
+    )
+
+    init {
+        appScope.launch {
+            preferences.preferences.collect { generation.backgroundEnabled = it.backgroundGeneration }
+        }
+    }
+}

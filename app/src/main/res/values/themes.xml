@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema da janela (AppCompat é exigido para troca de idioma por app no Android 12).
+         Toda a UI é desenhada em Jetpack Compose com Material 3 dinâmico (cores do papel de parede). -->
+    <style name="Theme.LsdElite" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,160 @@
+package com.dfdx047.lsdelite.ui.components
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
+import java.util.Locale
+
+/** Voz do modo Live. O Android não expõe o gênero da voz, então usamos pistas no nome + tom. */
+enum class LiveVoiceGender { FEMALE, MALE }
+
+/**
+ * Fala as respostas com o TextToSpeech do sistema (vozes instaladas no aparelho — uso comercial
+ * liberado, não embarcamos nenhuma voz). Escolhe uma voz local do idioma atual que pareça
+ * feminina/masculina pelo nome; se não houver pista, ajusta o tom da voz padrão.
+ */
+class LiveSpeaker(context: Context, private val onFinished: () -> Unit) {
+    private var ready = false
+    @Volatile private var lastUtteranceId: String? = null
+    private var gender = LiveVoiceGender.FEMALE
+    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
+        ready = status == TextToSpeech.SUCCESS
+        if (ready) applyVoice()
+    }
+
+    init {
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) = Unit
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == lastUtteranceId) onFinished()
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) = onFinished()
+        })
+    }
+
+    fun setGender(value: LiveVoiceGender) {
+        gender = value
+        if (ready) applyVoice()
+    }
+
+    private fun applyVoice() {
+        val locale = Locale.getDefault()
+        runCatching { tts.language = locale }
+        val candidates = runCatching { tts.voices }.getOrNull().orEmpty()
+            .filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
+        val match = candidates.firstOrNull { guessGender(it) == gender }
+        if (match != null) {
+            tts.voice = match
+            tts.setPitch(1.0f)
+        } else {
+            // Sem pista no nome: mesma voz, tom diferente.
+            tts.setPitch(if (gender == LiveVoiceGender.MALE) 0.8f else 1.12f)
+        }
+        tts.setSpeechRate(1.05f)
+    }
+
+    private fun guessGender(voice: Voice): LiveVoiceGender? {
+        val name = voice.name.lowercase(Locale.ROOT)
+        val features = voice.features.orEmpty().joinToString(" ").lowercase(Locale.ROOT)
+        return when {
+            "female" in name || "female" in features || Regex("smtf\\d").containsMatchIn(name) -> LiveVoiceGender.FEMALE
+            "#male" in name || "_male" in name || " male" in features || Regex("smtm\\d").containsMatchIn(name) -> LiveVoiceGender.MALE
+            // Vozes do Google (ex.: pt-br-x-afs, pt-br-x-ptd): terminação costuma indicar o gênero.
+            Regex("-x-[a-z]{2}f(-|$)").containsMatchIn(name) -> LiveVoiceGender.FEMALE
+            Regex("-x-[a-z]{2}[dm](-|$)").containsMatchIn(name) -> LiveVoiceGender.MALE
+            else -> null
+        }
+    }
+
+    fun speak(text: String) {
+        if (!ready || text.isBlank()) {
+            onFinished()
+            return
+        }
+        val clean = speakable(text)
+        val params = Bundle()
+        // O TTS tem limite de caracteres por chamada: fala em blocos.
+        val chunks = clean.chunked(TextToSpeech.getMaxSpeechInputLength() - 1)
+        val stamp = System.nanoTime()
+        lastUtteranceId = "live-$stamp-${chunks.lastIndex}"
+        chunks.forEachIndexed { i, chunk ->
+            tts.speak(chunk, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, params, "live-$stamp-$i")
+        }
+    }
+
+    fun stop() = tts.stop()
+
+    fun shutdown() {
+        tts.stop()
+        tts.shutdown()
+    }
+
+    companion object {
+        /** Tira Markdown e blocos de código (não faz sentido ler código em voz alta). */
+        fun speakable(markdown: String): String = markdown
+            .replace(Regex("```[\\s\\S]*?(```|$)"), " (código omitido) ")
+            .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+            .replace(Regex("[*_#`>|~]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+}
+
+/** Escuta uma fala completa (com resultados parciais) usando o reconhecedor do sistema. */
+class LiveListener(
+    context: Context,
+    private val onPartial: (String) -> Unit,
+    private val onFinal: (String) -> Unit,
+    private val onFailure: (Int) -> Unit,
+) : RecognitionListener {
+    private val recognizer: SpeechRecognizer? = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context) ->
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        SpeechRecognizer.isRecognitionAvailable(context) -> SpeechRecognizer.createSpeechRecognizer(context)
+        else -> null
+    }?.also { it.setRecognitionListener(this) }
+
+    val isAvailable: Boolean get() = recognizer != null
+
+    fun start() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        }
+        recognizer?.startListening(intent)
+    }
+
+    fun stop() {
+        recognizer?.stopListening()
+    }
+
+    fun destroy() {
+        recognizer?.destroy()
+    }
+
+    private fun first(bundle: Bundle?) = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+
+    override fun onPartialResults(partialResults: Bundle?) {
+        first(partialResults)?.let(onPartial)
+    }
+
+    override fun onResults(results: Bundle?) = onFinal(first(results).orEmpty())
+    override fun onError(error: Int) = onFailure(error)
+    override fun onReadyForSpeech(params: Bundle?) = Unit
+    override fun onBeginningOfSpeech() = Unit
+    override fun onRmsChanged(rmsdB: Float) = Unit
+    override fun onBufferReceived(buffer: ByteArray?) = Unit
+    override fun onEndOfSpeech() = Unit
+    override fun onEvent(eventType: Int, params: Bundle?) = Unit
+}
