@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.dfdx047.lsdelite.ai_engine.EngineFactory
 import com.dfdx047.lsdelite.ai_engine.HardwareGuard
 import com.dfdx047.lsdelite.data.repository.AppPreferences
 import com.dfdx047.lsdelite.data.repository.ModelStatus
@@ -32,6 +33,8 @@ data class HardwareInfo(
     val recommendedModel: String,
     val imagesSupported: Boolean,
     val ramGb: Int,
+    /** Se o último load() crashou e forçou CPU. */
+    val cpuFallbackActive: Boolean = false,
 )
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
@@ -40,7 +43,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val preferences: StateFlow<AppPreferences> =
         prefsRepo.preferences.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppPreferences())
 
-    val hardware = HardwareInfo(
+    private val _hardware = MutableStateFlow(HardwareInfo(
         socName = HardwareGuard.friendlyName,
         supported = HardwareGuard.isSnapdragon,
         llmBackend = container.llmService.engine.backendName,
@@ -49,7 +52,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         recommendedModel = ModelCatalog.byId(HardwareGuard.recommendedTextModelId(container.deviceRamGb))?.shortName.orEmpty(),
         imagesSupported = HardwareGuard.chip.imagesSupported,
         ramGb = container.deviceRamGb,
-    )
+        cpuFallbackActive = EngineFactory.isCpuFallbackEnabled(),
+    ))
+    val hardware: StateFlow<HardwareInfo> = _hardware.asStateFlow()
 
     fun setUserName(name: String) = viewModelScope.launch { prefsRepo.setUserName(name) }
     fun setPrimaryMode(mode: ChatMode) = viewModelScope.launch { prefsRepo.setPrimaryMode(mode) }
@@ -61,6 +66,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             androidx.core.os.LocaleListCompat.forLanguageTags(tag)
         )
     }
+
+    /** Desativa o fallback CPU (usuário quer tentar novamente com GPU/NPU). */
+    fun clearCpuFallback() = viewModelScope.launch {
+        prefsRepo.setForcedCpuBackend(false)
+        EngineFactory.setCpuFallbackEnabled(false)
+        // Recarrega a informação de hardware para refletir a nova engine
+        _hardware.value = _hardware.value.copy(
+            cpuFallbackActive = false,
+            llmBackend = container.llmService.engine.backendName,
+        )
+    }
+
+    private val _hardwareRefresh = MutableStateFlow(Unit)
 
     companion object {
         val Factory = viewModelFactory {

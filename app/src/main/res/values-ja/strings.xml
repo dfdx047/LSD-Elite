@@ -157,6 +157,7 @@
     <string name="hw_images_yes">NPU画像: 互換あり</string>
     <string name="hw_images_no">NPU画像：8 Elite搭載の組み込みモデルで、動作しない可能性があります</string>
     <string name="hw_ram">RAM: %1$d GB</string>
+    <string name="hw_crash_detected"><!-- TODO: Translate -->ハードウェアアクセラレーションでエラー — CPUモード有効。</string>
     <string name="images_chip_warning">組み込みのStable DiffusionはSnapdragon 8 Elite向けにコンパイルされています。このチップでは動作しない可能性があります。</string>
     <string name="action_edit_message">メッセージを編集</string>
     <string name="editing_message">メッセージ編集中 — チャットはそこから再生成されます</string>

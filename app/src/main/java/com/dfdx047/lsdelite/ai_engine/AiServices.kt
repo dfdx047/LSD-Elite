@@ -13,9 +13,28 @@ import java.io.File
  * Instancia os motores. Em Snapdragon, texto usa o GenieX (NPU/GPU, via llama.cpp ou
  * bundles QAIRT) e Imagens usa QNN. Em aparelhos não Snapdragon, a inferência é bloqueada
  * (sem fallback para CPU).
+ *
+ * Se uma flag de crash persistente existir (crash nativo SIGABRT na sessão anterior), o motor
+ * LLM será substituído pelo Simulado — aviso ao usuário nas Configurações.
  */
 object EngineFactory {
+    private var cpuFallbackEnabled = false
+
+    /** Define se o fallback CPU está forçado (chamado por LsdEliteApp.onCreate). */
+    fun setCpuFallbackEnabled(enabled: Boolean) {
+        cpuFallbackEnabled = enabled
+        if (enabled) {
+            android.util.Log.w("EngineFactory", "CPU fallback ativado via flag persistente")
+        }
+    }
+
+    /** Verifica se o fallback CPU está ativo. */
+    fun isCpuFallbackEnabled(): Boolean = cpuFallbackEnabled
+
     fun createLlm(context: Context): LlmEngine {
+        if (cpuFallbackEnabled) {
+            return SimulatedLlmEngine()
+        }
         if (!HardwareGuard.isSnapdragon) return BlockedLlmEngine()
         return GenieXLlmEngine(context)
     }

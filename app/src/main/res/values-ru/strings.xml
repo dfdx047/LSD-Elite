@@ -157,6 +157,7 @@
     <string name="hw_images_yes">Изображения на NPU: совместимо</string>
     <string name="hw_images_no">Изображения на NPU: встроенная модель для 8 Elite, может не работать</string>
     <string name="hw_ram">RAM: %1$d ГБ</string>
+    <string name="hw_crash_detected"><!-- TODO: Translate -->Обнаружена ошибка аппаратного ускорения — активирован режим CPU.</string>
     <string name="images_chip_warning">Встроенный Stable Diffusion скомпилирован для Snapdragon 8 Elite. На этом чипе он может не работать.</string>
     <string name="action_edit_message">Редактировать сообщение</string>
     <string name="editing_message">Редактирование сообщения — разговор пересоздаётся начиная с него</string>

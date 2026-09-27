@@ -156,6 +156,7 @@
     <string name="hw_images_yes">Bilder in NPU: kompatibel</string>
     <string name="hw_images_no">Bilder in NPU: das eingebettete Modell ist 8 Elite, kann nicht funktionieren</string>
     <string name="hw_ram">RAM: %1$d GB</string>
+    <string name="hw_crash_detected"><!-- TODO: Translate -->Hardware-Beschleunigung fehgeschlagen — CPU-Modus aktiviert.</string>
     <string name="images_chip_warning">Stable Diffusion in der Version für Snapdragon 8 Elite. Auf diesem Chip kann es nicht funktionieren.</string>
     <string name="action_edit_message">Nachricht bearbeiten</string>
     <string name="editing_message">Nachricht bearbeiten – die Unterhaltung wird von dieser neu erstellt</string>

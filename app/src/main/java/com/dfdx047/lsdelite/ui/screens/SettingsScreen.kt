@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,7 +205,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
 
         section(R.string.settings_hardware)
         item {
-            val hw = vm.hardware
+            val hw = vm.hardware.value
             ListItem(
                 headlineContent = {
                     Text(
@@ -213,15 +214,28 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                     )
                 },
                 supportingContent = {
-                    Text(
-                        stringResource(R.string.hw_soc, hw.socName) + "\n" +
-                            stringResource(if (hw.tested) R.string.hw_tested else R.string.hw_untested) + "\n" +
-                            stringResource(R.string.hw_recommended, hw.recommendedModel) + "\n" +
-                            stringResource(if (hw.imagesSupported) R.string.hw_images_yes else R.string.hw_images_no) + "\n" +
-                            stringResource(R.string.hw_ram, hw.ramGb) + "\n" +
-                            stringResource(R.string.hw_backend, hw.llmBackend) + "\n" +
-                            stringResource(R.string.hw_backend, hw.diffusionBackend),
-                    )
+                    Column {
+                        // Aviso de crash detectado + fallback CPU ativo
+                        if (hw.cpuFallbackActive) {
+                            Text(
+                                stringResource(R.string.hw_crash_detected),
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier
+                                    .padding(bottom = 8.dp)
+                                    .fillMaxWidth()
+                                    .clickable { /* TODO: abrir dialog explicando o fallback */ },
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.hw_soc, hw.socName) + "\n" +
+                                stringResource(if (hw.tested) R.string.hw_tested else R.string.hw_untested) + "\n" +
+                                stringResource(R.string.hw_recommended, hw.recommendedModel) + "\n" +
+                                stringResource(if (hw.imagesSupported) R.string.hw_images_yes else R.string.hw_images_no) + "\n" +
+                                stringResource(R.string.hw_ram, hw.ramGb) + "\n" +
+                                stringResource(R.string.hw_backend, hw.llmBackend) + "\n" +
+                                stringResource(R.string.hw_backend, hw.diffusionBackend),
+                        )
+                    }
                 },
                 leadingContent = { Icon(Icons.Rounded.Memory, null) },
             )

@@ -158,6 +158,7 @@
     <string name="hw_images_yes">NPU 图像：兼容</string>
     <string name="hw_images_no">NPU 图像：嵌入的模型是为 8 Elite 编译的，可能无法工作</string>
     <string name="hw_ram">RAM：%1$d GB</string>
+    <string name="hw_crash_detected"><!-- TODO: Translate -->检测到硬件加速故障 — 已启用 CPU 模式。</string>
     <string name="images_chip_warning">嵌入的 Stable Diffusion 是为 Snapdragon 8 Elite 编译的。在此芯片上可能无法工作。</string>
     <string name="action_edit_message">编辑消息</string>
     <string name="editing_message">正在编辑消息 — 对话将从该消息重新开始</string>

@@ -83,6 +83,15 @@ object HardwareGuard {
             else -> null
         }
 
+    /** Verifica se o dispositivo de NPU/DSP Hexagon está acessível. */
+    val hexagonDspAccessible: Boolean
+        get() {
+            // Tenta abrir /dev/cdsp — se o arquivo não existir, o SDK nativo crasha com SIGABRT
+            return try {
+                java.io.RandomAccessFile("/dev/cdsp", "r").use { true }
+            } catch (_: Exception) { false }
+        }
+
     fun requireSnapdragon() {
         if (!isSnapdragon) throw UnsupportedHardwareException(friendlyName)
     }

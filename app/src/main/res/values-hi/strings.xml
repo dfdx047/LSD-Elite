@@ -158,6 +158,7 @@
     <string name="hw_images_yes">NPU इमेज: संगत</string>
     <string name="hw_images_no">NPU इमेज: एम्बेडेड मॉडल 8 Elite के लिए कंपाइल किया गया है, काम नहीं कर सकता</string>
     <string name="hw_ram">RAM: %1$d GB</string>
+    <string name="hw_crash_detected"><!-- TODO: Translate -->हार्डवेयर त्वरण में विफलता — CPU मोड सक्रिय।</string>
     <string name="images_chip_warning">एम्बेडेड Stable Diffusion Snapdragon 8 Elite के लिए कंपाइल किया गया है। इस चिप पर यह काम नहीं कर सकता।</string>
     <string name="action_edit_message">संदेश संपादित करें</string>
     <string name="editing_message">संदेश संपादित कर रहे हैं — यह संदेश से बातचीत फिर से बनाई जाएगी</string>

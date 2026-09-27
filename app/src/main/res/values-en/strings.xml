@@ -159,6 +159,7 @@ n    <string name="onboarding_language_title">Choose a language</string>
     <string name="hw_images_yes">Images on the NPU: supported</string>
     <string name="hw_images_no">Images on the NPU: the bundled model targets the 8 Elite and may not work</string>
     <string name="hw_ram">RAM: %1$d GB</string>
+    <string name="hw_crash_detected">We detected a failure using hardware acceleration on this device — switched to CPU mode (slower but stable). Tap for details.</string>
     <string name="images_chip_warning">The bundled Stable Diffusion was compiled for the Snapdragon 8 Elite. It may not work on this chip.</string>
     <string name="action_edit_message">Edit message</string>
     <string name="editing_message">Editing message — the chat is redone from here</string>

@@ -71,20 +71,37 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
         }
         val computeUnit = if (isQairt) ComputeUnitValue.NPU.value else ComputeUnitValue.GPU.value
 
-        val result = LlmWrapper.builder()
-            .llmCreateInput(
-                LlmCreateInput(
-                    model_name = paths.model_name,
-                    model_path = paths.model_path,
-                    tokenizer_path = paths.tokenizer_path,
-                    config = config,
-                    runtime_id = paths.runtime_id,
-                    compute_unit = computeUnit,
-                ),
-            ).build()
+        // Salva flag de fallback ANTES de tentar o load() — se crashar com SIGABRT nativo,
+        // o CrashFallbackManager detectará na próxima inicialização e forçará CPU.
+        val backendName = if (isQairt) "NPU(QAIRT)" else "GPU(OpenCL)"
+        android.util.Log.d(TAG, "Load model $key with backend=$backendName")
+        CrashFallbackManager.markPendingBackend(context, backendName)
 
-        wrapper = result.getOrThrow()
-        loadedKey = key
+        try {
+            val result = LlmWrapper.builder()
+                .llmCreateInput(
+                    LlmCreateInput(
+                        model_name = paths.model_name,
+                        model_path = paths.model_path,
+                        tokenizer_path = paths.tokenizer_path,
+                        config = config,
+                        runtime_id = paths.runtime_id,
+                        compute_unit = computeUnit,
+                    ),
+                ).build()
+
+            wrapper = result.getOrThrow()
+            loadedKey = key
+
+            // Sucesso: limpa a flag imediatamente
+            CrashFallbackManager.clearPendingBackend(context)
+            android.util.Log.d(TAG, "Model $key loaded successfully with backend=$backendName")
+        } catch (e: Throwable) {
+            // Load() lançou exceção (não crashou o processo): também limpa a flag.
+            android.util.Log.e(TAG, "Load failed for model $key", e)
+            CrashFallbackManager.clearPendingBackend(context)
+            throw e
+        }
     }
 
     override fun generate(turns: List<LlmTurn>, systemPrompt: String, supportsVision: Boolean): Flow<String> = flow {
@@ -131,6 +148,7 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
     }
 
     companion object {
+        const val TAG = "GenieXLlmEngine"
         @Volatile private var initialized = false
         private val initMutex = Any()
 

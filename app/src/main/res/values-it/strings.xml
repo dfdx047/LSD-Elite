@@ -158,6 +158,7 @@
     <string name="hw_images_yes">Immagini su NPU: compatibile</string>
     <string name="hw_images_no">Immagini su NPU: il modello integrato è quello dell\'8 Elite, potrebbe non funzionare</string>
     <string name="hw_ram">RAM: %1$d GB</string>
+    <string name="hw_crash_detected"><!-- TODO: Translate -->Rilevato errore accelerazione hardware — modalità CPU attivata.</string>
     <string name="images_chip_warning">Lo Stable Diffusion integrato è stato compilato per il Snapdragon 8 Elite. Su questo chip potrebbe non funzionare.</string>
     <string name="action_edit_message">Modifica messaggio</string>
     <string name="editing_message">Modifica del messaggio — la conversazione viene rigenerata a partire da esso</string>

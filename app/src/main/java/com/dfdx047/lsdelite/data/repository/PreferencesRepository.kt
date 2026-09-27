@@ -46,6 +46,8 @@ data class AppPreferences(
     val liveVoiceMale: Boolean = false,
     /** Tag de idioma selecionada pelo usuário (ex: "pt", "en", "es"). Null = ainda não definido. */
     val selectedLanguageTag: String? = null,
+    /** Se o último load() de modelo crashou com um backend específico, força CPU na próxima. */
+    val forcedCpuBackend: Boolean = false,
 )
 
 class PreferencesRepository(context: Context) {
@@ -62,6 +64,7 @@ class PreferencesRepository(context: Context) {
         val THINKING = booleanPreferencesKey("thinking")
         val LIVE_MALE = booleanPreferencesKey("live_voice_male")
         val SELECTED_LANG = stringPreferencesKey("selected_language_tag")
+        val FORCED_CPU = booleanPreferencesKey("forced_cpu_backend")
         val IMG_NEGATIVE = stringPreferencesKey("img_negative")
         val IMG_STEPS = intPreferencesKey("img_steps")
         val IMG_GUIDANCE = floatPreferencesKey("img_guidance")
@@ -82,6 +85,7 @@ class PreferencesRepository(context: Context) {
             thinking = p[Keys.THINKING] ?: false,
             liveVoiceMale = p[Keys.LIVE_MALE] ?: false,
             selectedLanguageTag = p[Keys.SELECTED_LANG],
+            forcedCpuBackend = p[Keys.FORCED_CPU] ?: false,
             image = ImageSettings(
                 negativePrompt = p[Keys.IMG_NEGATIVE] ?: ImageSettings.DEFAULT_NEGATIVE,
                 steps = p[Keys.IMG_STEPS] ?: 20,
@@ -106,6 +110,7 @@ class PreferencesRepository(context: Context) {
     suspend fun setThinking(enabled: Boolean) = store.edit { it[Keys.THINKING] = enabled }
     suspend fun setLiveVoiceMale(male: Boolean) = store.edit { it[Keys.LIVE_MALE] = male }
     suspend fun setSelectedLanguage(tag: String) = store.edit { it[Keys.SELECTED_LANG] = tag.lowercase() }
+    suspend fun setForcedCpuBackend(enabled: Boolean) = store.edit { it[Keys.FORCED_CPU] = enabled }
 
     suspend fun setLastModel(mode: ChatMode, modelId: String) = store.edit {
         if (mode == ChatMode.CODER) it[Keys.LAST_CODER] = modelId else it[Keys.LAST_CHAT] = modelId
