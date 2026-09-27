@@ -19,6 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,19 +39,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.dfdx047.lsdelite.LanguageUtils
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.model.ChatMode
 
 /** Boas-vindas: nome do usuário + objetivo principal (define em qual chat o app abre). */
+@OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+)
 @Composable
 fun OnboardingScreen(onDone: (name: String, mode: ChatMode) -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var name by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(ChatMode.GENERAL) }
+
+    val context = LocalContext.current
+    var languageSelected by rememberSaveable {
+        mutableStateOf(LanguageUtils.resolveLanguage(LanguageUtils.detectDeviceLanguage()))
+    }
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -83,6 +98,54 @@ fun OnboardingScreen(onDone: (name: String, mode: ChatMode) -> Unit) {
                 Button(onClick = { page = 1 }, enabled = name.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.action_continue))
                 }
+            } else if (page == 1) {
+                Icon(Icons.Rounded.Language, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
+                Text(stringResource(R.string.onboarding_language_title), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    stringResource(R.string.onboarding_language_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+
+                var selectedLanguageText by rememberSaveable { mutableStateOf(languageSelected) }
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedTextField(
+                        value = selectedLanguageText,
+                        onValueChange = {},
+                        label = { Text(stringResource(R.string.onboarding_language_select_label)) },
+                        readOnly = true,
+                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                    ) {
+                        LanguageUtils.availableLanguages.forEach { languageInfo ->
+                            DropdownMenuItem(
+                                text = { Text(languageInfo.displayName) },
+                                onClick = {
+                                    selectedLanguageText = languageInfo.tag
+                                    languageSelected = languageInfo.tag
+                                    androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+                                        androidx.core.os.LocaleListCompat.forLanguageTags(languageInfo.tag)
+                                    )
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = { page = 2 }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_continue))
+                }
             } else {
                 Text(stringResource(R.string.onboarding_goal_title, name.trim()), style = MaterialTheme.typography.headlineMedium)
                 Text(
@@ -110,9 +173,12 @@ fun OnboardingScreen(onDone: (name: String, mode: ChatMode) -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { page = 0 }) { Text(stringResource(R.string.back)) }
+                    TextButton(onClick = { page = 1 }) { Text(stringResource(R.string.back)) }
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = { onDone(name.trim(), mode) }) { Text(stringResource(R.string.action_start)) }
+                    Button(onClick = {
+                        LanguageUtils.applyLanguage(languageSelected)
+                        onDone(name.trim(), mode)
+                    }) { Text(stringResource(R.string.action_start)) }
                 }
             }
         }

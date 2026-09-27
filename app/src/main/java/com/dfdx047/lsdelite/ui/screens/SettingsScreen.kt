@@ -1,6 +1,7 @@
 package com.dfdx047.lsdelite.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -28,10 +29,15 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -46,6 +52,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Gavel
 import com.dfdx047.lsdelite.model.ModelCatalog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dfdx047.lsdelite.LanguageUtils
 import com.dfdx047.lsdelite.R
+import com.dfdx047.lsdelite.findActivity
 import com.dfdx047.lsdelite.model.ChatMode
 import com.dfdx047.lsdelite.ui.components.TextInputDialog
 import com.dfdx047.lsdelite.viewmodel.SettingsViewModel
@@ -131,20 +140,37 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
         }
         item {
             val current = remember { currentLanguageIndex() }
+            var expanded by remember { mutableStateOf(false) }
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_language)) },
                 supportingContent = {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        SegmentedButton(
-                            selected = current == 0,
-                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("pt-BR")) },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2),
-                        ) { Text(stringResource(R.string.lang_pt)) }
-                        SegmentedButton(
-                            selected = current == 1,
-                            onClick = { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en-US")) },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2),
-                        ) { Text(stringResource(R.string.lang_en)) }
+                    ExposedDropdownMenuBox(
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        OutlinedTextField(
+                            value = LanguageUtils.availableLanguages.getOrElse(current) { LanguageUtils.availableLanguages[0] }.displayName,
+                            onValueChange = {},
+                            readOnly = true,
+                            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                        ) {
+                            LanguageUtils.availableLanguages.forEachIndexed { _, languageInfo ->
+                                DropdownMenuItem(
+                                    text = { Text(languageInfo.displayName) },
+                                    onClick = {
+                                        vm.setLanguage(languageInfo.tag)
+                                        expanded = false
+                                        context.findActivity()?.recreate()
+                                    },
+                                )
+                            }
+                        }
                     }
                 },
                 leadingContent = { Icon(Icons.Rounded.Language, null) },

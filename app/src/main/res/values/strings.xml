@@ -135,6 +135,10 @@
     <string name="onboarding_welcome_body">Uma IA que roda inteira no seu Snapdragon. Suas conversas nunca saem do aparelho.</string>
     <string name="onboarding_name_question">Como você quer ser chamado?</string>
     <string name="onboarding_name_label">Seu nome</string>
+
+    <string name="onboarding_language_title">Escolha o idioma</string>
+    <string name="onboarding_language_body">Selecione o idioma que prefere usar no app. A escolha será salva para suas próximas visitas.</string>
+    <string name="onboarding_language_select_label">Idioma do app</string>
     <string name="onboarding_goal_title">Prazer, %1$s!</string>
     <string name="onboarding_goal_body">Para que você vai usar o LSD Elite principalmente?</string>
     <string name="onboarding_goal_hint">O app abre direto nesse tipo de conversa. Dá para trocar o modelo a qualquer momento no topo do chat.</string>

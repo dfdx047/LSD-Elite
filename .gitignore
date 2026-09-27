@@ -10,3 +10,8 @@ local.properties
 .cxx/
 .externalNativeBuild/
 .aider*
+scratch_prompts.txt
+keystore.properties
+*.jks
+*.keystore
+.kotlin/

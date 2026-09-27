@@ -133,6 +133,9 @@
     <string name="onboarding_welcome_body">An AI that runs entirely on your Snapdragon. Your chats never leave the device.</string>
     <string name="onboarding_name_question">What should we call you?</string>
     <string name="onboarding_name_label">Your name</string>
+n    <string name="onboarding_language_title">Choose a language</string>
+    <string name="onboarding_language_body">Select the language you prefer for the app. Your choice will be saved for your next visit.</string>
+    <string name="onboarding_language_select_label">App language</string>
     <string name="onboarding_goal_title">Nice to meet you, %1$s!</string>
     <string name="onboarding_goal_body">What will you mostly use LSD Elite for?</string>
     <string name="onboarding_goal_hint">The app opens straight into this kind of chat. You can switch models any time at the top of the chat.</string>

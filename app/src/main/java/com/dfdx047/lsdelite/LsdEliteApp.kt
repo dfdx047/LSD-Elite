@@ -10,6 +10,7 @@ import com.dfdx047.lsdelite.ai_engine.GenieXLlmEngine
 import com.dfdx047.lsdelite.data.repository.RemoteCatalog
 import com.dfdx047.lsdelite.di.AppContainer
 import com.dfdx047.lsdelite.model.ModelCatalog
+import com.dfdx047.lsdelite.security.SignatureVerifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,9 +23,15 @@ class LsdEliteApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        // Verify app signature at startup – may disable paid features if mismatched.
+        if (!SignatureVerifier.isValidSignature(this)) {
+            android.util.Log.w("LsdEliteApp", "Signature mismatch – paid features may be disabled")
+        }
         // Catálogo remoto (se configurado): aplica o que já está em cache antes de montar o app.
         ModelCatalog.install(RemoteCatalog.loadCached(this))
         container = AppContainer(this)
+        // Auto-detect device language on first launch (after container/preferences are ready)
+        container.appScope.launch { LanguageUtils.initializeLocaleIfNeeded(this@LsdEliteApp, container.preferences) }
         container.appScope.launch { RemoteCatalog.refresh(this@LsdEliteApp, container.httpClient) }
         // Adianta a inicialização do SDK do GenieX em background, para que o gerenciador de
         // modelos e o primeiro load() de um modelo não paguem esse custo depois.

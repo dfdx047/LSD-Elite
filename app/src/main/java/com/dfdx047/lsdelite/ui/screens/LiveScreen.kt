@@ -86,7 +86,6 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
     var failure by remember { mutableStateOf<String?>(null) }
     val latestPhase by rememberUpdatedState(phase)
     val latestState by rememberUpdatedState(state)
-    /** Depois que a IA termina de falar, volta a ouvir sozinho (conversa mãos-livres). */
     var resumeListening by remember { mutableStateOf(false) }
 
     val speaker = remember {
@@ -109,7 +108,6 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
             onPartial = { heard = it },
             onFinal = { text ->
                 heard = text
-                // Marca a última resposta já existente para não falar a resposta antiga de novo.
                 lastSpokenId = latestState.messages.lastOrNull { it.role == Role.ASSISTANT }?.id
                 phase = if (text.isNotBlank() && vm.send(text, null)) LivePhase.THINKING else LivePhase.IDLE
             },
@@ -145,7 +143,6 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
         speaker.setGender(if (state.liveVoiceMale) LiveVoiceGender.MALE else LiveVoiceGender.FEMALE)
     }
 
-    // Quando a resposta termina, fala em voz alta (uma vez por mensagem).
     val lastReply = state.messages.lastOrNull()?.takeIf { it.role == Role.ASSISTANT && !it.isStreaming }
     LaunchedEffect(lastReply?.id, state.isGenerating) {
         if (phase == LivePhase.THINKING && !state.isGenerating && lastReply != null && lastReply.id != lastSpokenId) {
@@ -194,16 +191,18 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
-            SingleChoiceSegmentedButtonRow(Modifier.padding(top = 12.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 SegmentedButton(
                     selected = !state.liveVoiceMale,
                     onClick = { vm.setLiveVoiceMale(false) },
                     shape = SegmentedButtonDefaults.itemShape(0, 2),
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.live_voice_female)) }
                 SegmentedButton(
                     selected = state.liveVoiceMale,
                     onClick = { vm.setLiveVoiceMale(true) },
                     shape = SegmentedButtonDefaults.itemShape(1, 2),
+                    modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.live_voice_male)) }
             }
 

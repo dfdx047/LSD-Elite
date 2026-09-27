@@ -55,6 +55,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setPrimaryMode(mode: ChatMode) = viewModelScope.launch { prefsRepo.setPrimaryMode(mode) }
     fun setAmoled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setAmoled(enabled) }
     fun setBackgroundGeneration(enabled: Boolean) = viewModelScope.launch { prefsRepo.setBackgroundGeneration(enabled) }
+    fun setLanguage(tag: String) = viewModelScope.launch {
+        prefsRepo.setSelectedLanguage(tag)
+        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
+            androidx.core.os.LocaleListCompat.forLanguageTags(tag)
+        )
+    }
 
     companion object {
         val Factory = viewModelFactory {

@@ -1,8 +1,18 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+}
+
+// Load signing properties once, at the top level of the script
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
@@ -21,6 +31,30 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
 
         vectorDrawables { useSupportLibrary = true }
+    }
+    signingConfigs {
+        create("release") {
+            if (keystoreProperties.isNotEmpty()) {
+                val storeFilePath = keystoreProperties.getProperty("storeFile")
+                if (!storeFilePath.isNullOrBlank()) storeFile = file(storeFilePath)
+                val storePasswordStr = keystoreProperties.getProperty("storePassword")
+                if (!storePasswordStr.isNullOrBlank()) storePassword = storePasswordStr
+                val keyAliasStr = keystoreProperties.getProperty("keyAlias")
+                if (!keyAliasStr.isNullOrBlank()) keyAlias = keyAliasStr
+                val keyPasswordStr = keystoreProperties.getProperty("keyPassword")
+                if (!keyPasswordStr.isNullOrBlank()) keyPassword = keyPasswordStr
+            } else {
+                // Fallback to environment variables
+                val keystorePath = System.getenv("KEYSTORE_PATH")
+                if (!keystorePath.isNullOrBlank()) storeFile = file(keystorePath)
+                val storePasswordEnv = System.getenv("KEYSTORE_PASSWORD")
+                if (!storePasswordEnv.isNullOrBlank()) storePassword = storePasswordEnv
+                val keyAliasEnv = System.getenv("KEY_ALIAS")
+                if (!keyAliasEnv.isNullOrBlank()) keyAlias = keyAliasEnv
+                val keyPasswordEnv = System.getenv("KEY_PASSWORD")
+                if (!keyPasswordEnv.isNullOrBlank()) keyPassword = keyPasswordEnv
+            }
+        }
     }
 
     androidResources {
@@ -48,11 +82,21 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = when {
+                keystoreProperties.isNotEmpty() -> signingConfigs.getByName("release")
+                else -> signingConfigs.getByName("debug")
+            }
         }
     }
 
