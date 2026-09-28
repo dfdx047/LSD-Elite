@@ -1,14 +1,12 @@
 package com.dfdx047.lsdelite.data.repository
 
 import android.content.Context
-import com.dfdx047.lsdelite.ai_engine.GenieXLlmEngine
+import android.util.Log
 import com.dfdx047.lsdelite.model.AiModel
 import com.dfdx047.lsdelite.model.ModelCatalog
+import com.dfdx047.lsdelite.model.ModelKind
 import com.dfdx047.lsdelite.model.ModelSource
-import com.geniex.sdk.ModelManagerWrapper
-import com.geniex.sdk.bean.HubSource
-import com.geniex.sdk.bean.ModelPullInput
-import kotlinx.coroutines.CancellationException
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,36 +17,32 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONObject
+import com.dfdx047.lsdelite.ai_engine.GenieXLlmEngine
+import com.geniex.sdk.ModelManagerWrapper
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.zip.ZipInputStream
 
-sealed interface ModelStatus {
-    data object NotDownloaded : ModelStatus
-    data class Downloading(val downloadedBytes: Long, val totalBytes: Long) : ModelStatus {
-        val progress: Float get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
-    }
-    data object Ready : ModelStatus
-    data class Failed(val message: String) : ModelStatus
-}
 
 /**
  * Gerenciador de modelos. Dois caminhos:
  *  - Stable Diffusion (HuggingFace / .zip do Qualcomm AI Hub): baixado aqui mesmo, via OkHttp
  *    com retomada por HTTP Range, para `filesDir/models/<id>` (marcado pronto com um arquivo `.complete`).
  *  - Chat/Coder ([ModelSource.GenieX]): delega o download para o próprio GenieX
- *    (`ModelManagerWrapper`), que gerencia sua própria cache — só espelhamos o progresso aqui.
+ *    (`ModelManagerWrapper`) — SDK disponível em ambos os flavors.
  */
 class ModelRepository(
     context: Context,
     private val scope: CoroutineScope,
     private val client: OkHttpClient,
-) {
+) : IModelRepository {
     private val appContext = context.applicationContext
     private val root = File(appContext.filesDir, "models").apply { mkdirs() }
     private val jobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
@@ -64,14 +58,14 @@ class ModelRepository(
             }
         },
     )
-    val status: StateFlow<Map<String, ModelStatus>> = _status.asStateFlow()
+    override val status: StateFlow<Map<String, ModelStatus>> = _status.asStateFlow()
 
     init {
         scope.launch(Dispatchers.IO) { refreshGenieX() }
     }
 
     /** Reconsulta a cache do GenieX (sem bloquear a UI) e marca como prontos os modelos já baixados. */
-    suspend fun refreshGenieX() = withContext(Dispatchers.IO) {
+    override suspend fun refreshGenieX() = withContext(Dispatchers.IO) {
         runCatching { GenieXLlmEngine.ensureSdkInitialized(appContext) }
         for (model in ModelCatalog.all) {
             if (model.source !is ModelSource.GenieX) continue
@@ -81,93 +75,108 @@ class ModelRepository(
         }
     }
 
-    fun isReadyNow(model: AiModel): Boolean = _status.value[model.id] == ModelStatus.Ready
+    override fun isReadyNow(model: AiModel): Boolean = _status.value[model.id] == ModelStatus.Ready
 
-    fun dirFor(model: AiModel): File = File(root, model.id)
+    override fun dirFor(model: AiModel): File = File(root, model.id)
 
-    fun storageUsedBytes(): Long = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    override fun storageUsedBytes(): Long = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
-    fun download(model: AiModel) {
+    /** Inicia o download (HuggingFace, ZIP ou GenieX). */
+    override fun download(model: AiModel) {
         if (jobs[model.id]?.isActive == true) return
         setStatus(model, ModelStatus.Downloading(0, model.approxSizeBytes))
-        jobs[model.id] = scope.launch(Dispatchers.IO) {
-            try {
-                when (val src = model.source) {
-                    is ModelSource.HuggingFace -> {
-                        val dir = dirFor(model).apply { mkdirs() }
-                        downloadHuggingFace(model, src, dir)
-                        File(dir, MARKER).writeText(System.currentTimeMillis().toString())
-                    }
-                    is ModelSource.ZipUrl -> {
-                        val dir = dirFor(model).apply { mkdirs() }
-                        downloadZip(model, src, dir)
-                        File(dir, MARKER).writeText(System.currentTimeMillis().toString())
-                    }
-                    is ModelSource.GenieX -> downloadGenieX(model, src)
-                }
-                setStatus(model, ModelStatus.Ready)
-            } catch (e: CancellationException) {
-                setStatus(model, ModelStatus.NotDownloaded)
-                throw e
-            } catch (e: Exception) {
-                setStatus(model, ModelStatus.Failed(e.message ?: e.javaClass.simpleName))
-            }
+        val job = scope.launch(Dispatchers.IO) {
+            runCatching { downloadPrivate(model) }
         }
+        jobs[model.id] = job
+        job.invokeOnCompletion { jobs.remove(model.id) }
     }
 
-    // ---------- GenieX (Chat/Coder — GGUF via llama.cpp ou bundle QAIRT do AI Hub) ----------
+    private suspend fun downloadPrivate(model: AiModel) {
+        try {
+            when (val src = model.source) {
+                is ModelSource.HuggingFace -> {
+                    val dir = dirFor(model).apply { mkdirs() }
+                    downloadHuggingFace(model, src, dir)
+                    File(dir, MARKER).writeText(System.currentTimeMillis().toString())
+                }
+                is ModelSource.ZipUrl -> {
+                    val dir = dirFor(model).apply { mkdirs() }
+                    downloadZip(model, src, dir)
+                    File(dir, MARKER).writeText(System.currentTimeMillis().toString())
+                }
+                is ModelSource.GenieX -> downloadGenieX(model, src)
+            }
+        } catch (e: Throwable) {
+            setStatus(model, ModelStatus.Failed(e.message ?: "Erro desconhecido"))
+            throw e
+        }
+        setStatus(model, ModelStatus.Ready)
+    }
 
     private suspend fun downloadGenieX(model: AiModel, src: ModelSource.GenieX) {
         GenieXLlmEngine.ensureSdkInitialized(appContext)
-        if (ModelManagerWrapper.getPaths(model.id) != null) return // já em cache
-
-        val hub = runCatching { HubSource.valueOf(src.hub) }.getOrDefault(HubSource.AUTO)
-        val input = ModelPullInput(
-            model_name = src.modelName,
-            precision = src.precision,
-            hub = hub,
-            chipset = src.chipset,
-            display_name = null,
-        )
-        ModelManagerWrapper.pullFlow(input).collect { event ->
+        com.geniex.sdk.ModelManagerWrapper.pullFlow(
+            com.geniex.sdk.bean.ModelPullInput(
+                model_name = src.modelName,
+                precision = src.precision ?: "",
+                hub = com.geniex.sdk.bean.HubSource.valueOf(src.hub),
+                local_path = dirFor(model).absolutePath,
+                hf_token = null,
+                chipset = src.chipset,
+                display_name = model.displayName,
+                model_type = when (model.kind) {
+                    ModelKind.DIFFUSION -> com.geniex.sdk.bean.ModelType.VLM
+                    else -> com.geniex.sdk.bean.ModelType.LLM
+                },
+            )
+        ).collect { event ->
             when (event) {
-                is ModelManagerWrapper.PullEvent.Progress -> {
-                    val total = event.files.sumOf { if (it.total_bytes > 0) it.total_bytes else 0L }
-                    val done = event.files.sumOf { it.downloaded_bytes }
-                    setStatus(model, ModelStatus.Downloading(done, if (total > 0) total else model.approxSizeBytes))
-                }
-                is ModelManagerWrapper.PullEvent.Completed -> Unit
-                is ModelManagerWrapper.PullEvent.Error -> error("Download GenieX falhou (${event.code}): ${event.message}")
-            }
-        }
-        if (ModelManagerWrapper.getPaths(model.id) == null) {
-            error("Download concluído, mas o modelo não apareceu no cache do GenieX")
-        }
-    }
-
-    fun cancel(model: AiModel) {
-        jobs.remove(model.id)?.cancel()
-        setStatus(model, ModelStatus.NotDownloaded)
-    }
-
-    suspend fun delete(model: AiModel) {
-        jobs.remove(model.id)?.cancel()
-        withContext(Dispatchers.IO) {
-            when (model.source) {
-                is ModelSource.GenieX -> runCatching {
-                    // A cache dos pesos é do GenieX (ModelManagerWrapper), não filesDir/models/<id>:
-                    // apaga os arquivos resolvidos, já que não há um método público de remoção no SDK.
-                    GenieXLlmEngine.ensureSdkInitialized(appContext)
-                    ModelManagerWrapper.getPaths(model.id)?.let { paths ->
-                        File(paths.model_path).delete()
-                        paths.tokenizer_path?.takeIf { it.isNotEmpty() }?.let { File(it).delete() }
-                        paths.mmproj_path?.takeIf { it.isNotEmpty() }?.let { File(it).delete() }
+                is com.geniex.sdk.ModelManagerWrapper.PullEvent.Progress -> {
+                    var downloaded = 0L
+                    var total = 0L
+                    for (fp in event.files) {
+                        downloaded += fp.downloaded_bytes
+                        total += fp.total_bytes
                     }
+                    setStatus(model, ModelStatus.Downloading(downloaded, if (total > 0) total else model.approxSizeBytes))
                 }
-                else -> dirFor(model).deleteRecursively()
+                is com.geniex.sdk.ModelManagerWrapper.PullEvent.Completed -> {
+                    setStatus(model, ModelStatus.Ready)
+                }
+                is com.geniex.sdk.ModelManagerWrapper.PullEvent.Error -> {
+                    val msg = "GenieX download error [code=${event.code}]: ${event.message}"
+                    Log.e("ModelRepository", msg)
+                    setStatus(model, ModelStatus.Failed(msg))
+                    throw IllegalStateException(msg)
+                }
+            }
+        }
+    }
+
+    /** Cancela o download e limpa o status. */
+    override fun cancel(model: AiModel): Result<Unit> = runCatching {
+        jobs.remove(model.id)?.cancel()
+        setStatus(model, ModelStatus.NotDownloaded)
+    }
+
+    override suspend fun delete(model: AiModel): Result<Unit> = runCatching {
+        jobs.remove(model.id)?.cancel()
+        com.dfdx047.lsdelite.ai_engine.GenieXLlmEngine.ensureSdkInitialized(appContext)
+        when (model.source) {
+            is ModelSource.GenieX -> {
+                val result = com.geniex.sdk.ModelManagerWrapper.remove(model.id) as? Int ?: 0
+                if (result != 0) {
+                    throw IllegalStateException("ModelManagerWrapper.remove retornou code=$result para modelo ${model.id}")
+                }
+            }
+            else -> {
+                dirFor(model).deleteRecursively()
             }
         }
         setStatus(model, ModelStatus.NotDownloaded)
+    }.onFailure {
+        Log.e("ModelRepository", "Falha ao excluir modelo ${model.id}", it)
     }
 
     // ---------- HuggingFace ----------

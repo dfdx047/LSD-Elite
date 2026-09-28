@@ -1,7 +1,7 @@
 package com.dfdx047.lsdelite.ai_engine
 
 import android.content.Context
-import com.dfdx047.lsdelite.data.repository.ModelRepository
+import com.dfdx047.lsdelite.data.repository.IModelRepository
 import com.dfdx047.lsdelite.model.AiModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -36,14 +36,10 @@ object EngineFactory {
             return SimulatedLlmEngine()
         }
         if (!HardwareGuard.isSnapdragon) return BlockedLlmEngine()
-        return GenieXLlmEngine(context)
+        return EngineFactoryImpl.createLlm(context)
     }
 
-    fun createDiffusion(context: Context): DiffusionEngine = when {
-        !QnnDiffusionEngine.isAvailable -> SimulatedDiffusionEngine()
-        !HardwareGuard.isSnapdragon -> BlockedDiffusionEngine()
-        else -> QnnDiffusionEngine(context)
-    }
+    fun createDiffusion(context: Context): DiffusionEngine = EngineFactoryImpl.createDiffusion(context)
 }
 
 /**
@@ -54,7 +50,7 @@ object EngineFactory {
 class LlmService(
     private val context: Context,
     val engine: LlmEngine,
-    private val models: ModelRepository,
+    private val models: IModelRepository,
 ) {
     private val mutex = Mutex()
     private var loadedKey: String? = null
@@ -93,7 +89,7 @@ class LlmService(
 
 class DiffusionService(
     val engine: DiffusionEngine,
-    private val models: ModelRepository,
+    private val models: IModelRepository,
 ) {
     private val mutex = Mutex()
     private var loaded = false
@@ -115,7 +111,7 @@ class DiffusionService(
     }
 }
 
-private class BlockedLlmEngine : LlmEngine {
+internal class BlockedLlmEngine : LlmEngine {
     override val backendName = "Bloqueado (SoC não Snapdragon)"
     override val isNative = true
     override val requiresWeights = true
@@ -125,7 +121,7 @@ private class BlockedLlmEngine : LlmEngine {
     override suspend fun unload() = Unit
 }
 
-private class BlockedDiffusionEngine : DiffusionEngine {
+internal class BlockedDiffusionEngine : DiffusionEngine {
     override val backendName = "Bloqueado (SoC não Snapdragon)"
     override val isNative = true
     override val requiresWeights = true

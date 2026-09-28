@@ -178,4 +178,7 @@
     <string name="licenses_models">Modelos:</string>
     <string name="licenses_libraries">Bibliotecas:</string>
     <string name="model_channel_latest">Novo · versão recente (menos testada)</string>
+    <string name="qnn_personal_only">Stable Diffusion e GenieX estão disponíveis apenas na versão Personal (sideload). Esses recursos exigem bibliotecas de runtime da Qualcomm AI que não podem ser redistribuídas pela Play Store.</string>
+    <string name="qnn_not_available">Recursos QNN não disponíveis nesta versão</string>
+    <string name="crash_fallback_cpu">Aceleração por hardware foi desativada devido a uma falha anterior. O app usará o modo CPU (mais lento, mas estável). Para reativar a aceleração por hardware, limpe os dados do app nas Configurações.</string>
 </resources>

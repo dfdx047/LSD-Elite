@@ -1,5 +1,7 @@
 package com.dfdx047.lsdelite.viewmodel
 
+import android.util.Log
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -189,7 +191,7 @@ class ChatViewModel(
 
     fun downloadModel(model: AiModel) = models.download(model)
 
-    fun cancelDownload(model: AiModel) = models.cancel(model)
+    fun cancelDownload(model: AiModel) { models.cancel(model).onFailure { Log.w("ChatViewModel", "Cancel failed", it) } }
 
     fun dismissError() {
         localError.value = null

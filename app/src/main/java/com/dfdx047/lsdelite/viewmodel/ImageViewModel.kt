@@ -1,6 +1,7 @@
 package com.dfdx047.lsdelite.viewmodel
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -99,7 +100,7 @@ class ImageViewModel(private val container: AppContainer) : ViewModel() {
 
     fun downloadModel() = container.modelRepository.download(model)
 
-    fun cancelDownload() = container.modelRepository.cancel(model)
+    fun cancelDownload() { container.modelRepository.cancel(model).onFailure { Log.w("ImageViewModel", "Cancel failed", it) } }
 
     fun delete(image: GeneratedImage) = viewModelScope.launch { images.delete(image) }
 

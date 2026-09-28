@@ -1,0 +1,29 @@
+Preciso reverter uma decisão anterior: o SDK GenieX (com.qualcomm.qti:geniex-android:0.3.5) estava restrito só ao flavor "personal" por precaução de licença. Já reavaliei e decidi trazê-lo de volta pro flavor "store" também — ele é BSD-3-Clause (sem restrição), e as libs QNN embutidas nele têm precedente de redistribuição segura em apps publicados.
+
+INVESTIGAÇÃO (antes de mudar qualquer coisa):
+1. Releia (cat -n) o app/build.gradle.kts atual — confirme a linha exata da dependência GenieX restrita a "personalApi" e os buildConfigField de QNN_ENABLED nos dois flavors.
+2. Confirme onde estão os arquivos .so do QNN hoje: find app/src -type d -name jniLibs
+
+CORREÇÕES:
+A) build.gradle.kts:
+   - Troque a dependência do GenieX de "personalApi"(...) para implementation(...) simples, assim vale pra ambos os flavors.
+   - Troque buildConfigField("boolean", "QNN_ENABLED", "false") do flavor store para "true" (igual o personal).
+
+B) Arquivos .so do QNN: mova de app/src/personal/jniLibs/ para app/src/main/jniLibs/ (pasta compartilhada), assim ficam disponíveis pros dois flavors. Não duplique os arquivos, mova.
+
+Depois, rode:
+./gradlew assembleStoreDebug
+./gradlew assemblePersonalDebug
+
+Ambos precisam compilar com sucesso (é esperado que o store ainda dê erro em tempo de execução ao tentar baixar modelo GenieX, porque a lógica de repositório ainda não foi unificada — isso é assunto de uma próxima tarefa, não se preocupe com isso agora, só garanta que os dois builds COMPILAM).
+
+Depois rode:
+find app/build/outputs/apk/store -name "*.apk" -exec unzip -l {} \; | grep -i "qnn\|geniex"
+Esse comando agora deve retornar VÁRIAS linhas (as libs QNN/GenieX presentes no APK da store).
+
+Me mostre o resultado dos dois builds e desse último comando.
+
+REGRAS DO PROJETO (sempre válidas):
+- Escreva cada arquivo inteiro de uma vez com write_to_file, nunca edições incrementais repetidas.
+- Use bash (não fish) para todos os comandos.
+- Se travar tentando a mesma correção mais de duas vezes sem sucesso, PARE e me mostre a evidência real em vez de continuar sozinho.

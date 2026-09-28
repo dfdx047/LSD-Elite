@@ -182,7 +182,7 @@ object ModelCatalog {
     val all: List<AiModel> get() = merged
 
     /** A edição atual tem algum gerador de imagem? (A tela/atalho de Imagens some se não tiver.) */
-    val imagesAvailable: Boolean get() = all.any { it.kind == ModelKind.DIFFUSION }
+    val imagesAvailable: Boolean get() = all.any { it.kind == ModelKind.DIFFUSION } && BuildConfig.QNN_ENABLED
 
     /** Modelos de texto (chat + código), na ordem do seletor. */
     val textModels: List<AiModel> get() = all.filter { it.kind != ModelKind.DIFFUSION }

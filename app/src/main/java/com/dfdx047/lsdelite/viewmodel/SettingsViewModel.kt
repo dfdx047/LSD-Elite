@@ -1,5 +1,7 @@
 package com.dfdx047.lsdelite.viewmodel
 
+import android.util.Log
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -108,7 +110,7 @@ class ModelsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun download(model: AiModel) = repo.download(model)
-    fun cancel(model: AiModel) = repo.cancel(model)
+    fun cancel(model: AiModel) { repo.cancel(model).onFailure { Log.w("SettingsViewModel", "Cancel failed", it) } }
     fun delete(model: AiModel) = viewModelScope.launch {
         if (model.kind == ModelKind.DIFFUSION) {
             container.diffusionService.release()

@@ -73,11 +73,13 @@ android {
             versionNameSuffix = "-personal"
             resValue("string", "app_name", "LSD Elite Pessoal")
             buildConfigField("boolean", "COMMERCIAL_EDITION", "false")
+            buildConfigField("boolean", "QNN_ENABLED", "true")
         }
         create("store") {
             dimension = "edition"
             resValue("string", "app_name", "LSD Elite")
             buildConfigField("boolean", "COMMERCIAL_EDITION", "true")
+            buildConfigField("boolean", "QNN_ENABLED", "true")
         }
     }
 
@@ -153,11 +155,6 @@ dependencies {
     // Downloader de modelos (Stable Diffusion / QNN) com retomada via HTTP Range
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // GenieX: motor real de Chat/Coder (LLM) em NPU/GPU Snapdragon — via llama.cpp (GGUF,
-    // NPU ou GPU, nunca CPU) ou bundles QAIRT do Qualcomm AI Hub. Baixa e gerencia os próprios
-    // pesos dos modelos (ModelManagerWrapper), então não passa pelo OkHttp downloader acima.
-    implementation("com.qualcomm.qti:geniex-android:0.3.5")
-
     // Preview de imagens e vídeos anexados
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
@@ -166,4 +163,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // GenieX: motor real de Chat/Coder (LLM em NPU/GPU Snapdragon) e Stable Diffusion via QNN —
+    // SDK da Qualcomm BSD-3-Clause, redistribuição permitida em ambos os flavors.
+    implementation("com.qualcomm.qti:geniex-android:0.3.5")
 }

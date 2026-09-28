@@ -12,7 +12,8 @@ import com.dfdx047.lsdelite.background.GenerationNotifier
 import com.dfdx047.lsdelite.data.local.AppDatabase
 import com.dfdx047.lsdelite.data.repository.ChatRepository
 import com.dfdx047.lsdelite.data.repository.ImageRepository
-import com.dfdx047.lsdelite.data.repository.ModelRepository
+import com.dfdx047.lsdelite.data.repository.IModelRepository
+import com.dfdx047.lsdelite.di.ModelRepositoryFactory
 import com.dfdx047.lsdelite.data.repository.PreferencesRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,7 @@ class AppContainer(context: Context) {
         .build()
 
     val chatRepository = ChatRepository(database.chatDao())
-    val modelRepository = ModelRepository(appContext, appScope, httpClient)
+    val modelRepository: IModelRepository = ModelRepositoryFactory.create(appContext, appScope, httpClient)
     val imageRepository = ImageRepository(appContext)
     val preferences = PreferencesRepository(appContext)
     val multimodal = MultimodalContextBuilder(appContext)
