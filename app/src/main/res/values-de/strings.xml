@@ -167,6 +167,10 @@
     <string name="live_thinking">Denken… (Tippen zum Stoppen)</string>
     <string name="live_speaking">Sprechen… (Tippen zum Unterbrechen)</string>
     <string name="live_model_missing">Lade %1$s im Chat, um Live zu verwenden</string>
+    <string name="live_lang_unavailable">Spracherkennung für diese Sprache nicht verfügbar. Gehen Sie zu Systemeinstellungen → Sprachen &amp; Eingabe → Spracherkennung auf dem Gerät, und laden Sie die gewünschte Sprache herunter.</string>
+    <string name="cpu_fallback_dialog_title">CPU-Warnung</string>
+    <string name="cpu_fallback_dialog_body">Das angeforderte Modell konnte nicht geladen werden. Die CPU Ihres Geräts unterstützt möglicherweise das GGUF-Format nicht oder das Modell überschreitet den verfügbaren Arbeitsspeicher. Versuchen Sie es erneut mit einem leichteren Modell.</string>
+    <string name="cpu_fallback_dialog_retry">Erneut versuchen</string>
     <string name="licenses_title">Drittanbieter-Lizenzen</string>
     <string name="licenses_desc">KI-Modelle und Bibliotheken, die von der App verwendet werden</string>
     <string name="licenses_models">Modelle:</string>

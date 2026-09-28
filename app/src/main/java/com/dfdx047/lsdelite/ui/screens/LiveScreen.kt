@@ -1,6 +1,7 @@
 package com.dfdx047.lsdelite.ui.screens
 
 import android.Manifest
+import android.util.Log
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -115,8 +116,14 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
                 lastSpokenId = latestState.messages.lastOrNull { it.role == Role.ASSISTANT }?.id
                 phase = if (text.isNotBlank() && vm.send(text, null)) LivePhase.THINKING else LivePhase.IDLE
             },
-            onFailure = {
-                if (latestPhase == LivePhase.LISTENING) phase = LivePhase.IDLE
+            onFailure = { code ->
+                if (latestPhase == LivePhase.LISTENING) {
+                    phase = LivePhase.IDLE
+                    if (code == android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                        code == android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                        failure = context.getString(R.string.live_lang_unavailable)
+                    }
+                }
             },
             languageTag = liveLanguageTag,
         )
@@ -161,7 +168,13 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
         if (resumeListening) {
             resumeListening = false
             delay(400)
-            if (phase == LivePhase.IDLE) startListening()
+            Log.i("LiveScreen", "LaunchedEffect(resumeListening) disparado. Phase atual: $phase")
+            if (phase == LivePhase.IDLE) {
+                Log.i("LiveScreen", "Chamando startListening() após delay de 400ms")
+                startListening()
+            } else {
+                Log.i("LiveScreen", "startListening() CANCELADO - phase != IDLE (é $phase)")
+            }
         }
     }
 

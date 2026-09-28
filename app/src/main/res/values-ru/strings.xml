@@ -168,6 +168,10 @@
     <string name="live_thinking">Думаю… (нажмите, чтобы остановить)</string>
     <string name="live_speaking">Говорит… (нажмите, чтобы прервать)</string>
     <string name="live_model_missing">Скачайте %1$s в чате, чтобы использовать Live</string>
+    <string name="live_lang_unavailable">Распознавание речи недоступно для этого языка. Перейдите в Настройки системы → Языки и ввод → Распознавание речи на устройстве, и загрузите нужный язык.</string>
+    <string name="cpu_fallback_dialog_title">Предупреждение ЦП</string>
+    <string name="cpu_fallback_dialog_body">Запрошенная модель не может быть загружена. Возможно, процессор вашего устройства не поддерживает формат GGUF или модель превышает доступную память. Попробуйте ещё раз с более лёгкой моделью.</string>
+    <string name="cpu_fallback_dialog_retry">Повторить</string>
     <string name="licenses_title">Лицензии третьих сторон</string>
     <string name="licenses_desc">Модели ИИ и библиотеки, используемые приложением</string>
     <string name="licenses_models">Модели:</string>

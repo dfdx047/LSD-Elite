@@ -173,6 +173,10 @@
     <string name="live_thinking">Pensando… (toque para parar)</string>
     <string name="live_speaking">Falando… (toque para interromper)</string>
     <string name="live_model_missing">Baixe o %1$s no chat para usar o Live</string>
+    <string name="live_lang_unavailable">Reconhecimento de voz indisponível para este idioma. Vá a Definições do sistema → Idiomas e entrada → Reconhecimento de voz no dispositivo, e transfira o idioma pretendido.</string>
+    <string name="cpu_fallback_dialog_title">Aviso de CPU</string>
+    <string name="cpu_fallback_dialog_body">O modelo solicitado não pôde ser carregado. Pode ser que a CPU do dispositivo não seja compatível com o formato GGUF ou que o modelo exceda a memória disponível. Tente novamente com um modelo mais leve.</string>
+    <string name="cpu_fallback_dialog_retry">Tentar novamente</string>
     <string name="licenses_title">Licenças de terceiros</string>
     <string name="licenses_desc">Modelos de IA e bibliotecas usadas pelo app</string>
     <string name="licenses_models">Modelos:</string>

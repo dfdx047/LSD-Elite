@@ -168,6 +168,10 @@
     <string name="live_thinking">思考中…（タップして停止）</string>
     <string name="live_speaking">話しています…（タップして中断）</string>
     <string name="live_model_missing">Liveを使用するにはチャットで%1$sをダウンロードしてください</string>
+    <string name="live_lang_unavailable">この言語の音声認識は利用できません。システム設定 → 言語と入力 → デバイス上の音声認識 に移動し、必要な言語をダウンロードしてください。</string>
+    <string name="cpu_fallback_dialog_title">CPUの警告</string>
+    <string name="cpu_fallback_dialog_body">要求されたモデルを読み込めませんでした。デバイスのCPUがGGUF形式をサポートしていないか、利用可能なメモリをモデルが超えている可能性があります。軽いモデルでもう一度お試しください。</string>
+    <string name="cpu_fallback_dialog_retry">再試行</string>
     <string name="licenses_title">サードパーティライセンス</string>
     <string name="licenses_desc">アプリで使用されるAIモデルとライブラリ</string>
     <string name="licenses_models">モデル：</string>

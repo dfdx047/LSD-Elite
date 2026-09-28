@@ -169,6 +169,10 @@
     <string name="live_thinking">सोच रहे हैं… (रोकने के लिए टैप करें)</string>
     <string name="live_speaking">बोल रहे हैं… (रोकने के लिए टैप करें)</string>
     <string name="live_model_missing">लाइव का उपयोग करने के लिए चैट में %1$s डाउनलोड करें</string>
+    <string name="live_lang_unavailable">इस भाषा के लिए वाक् पहचान उपलब्ध नहीं है। सिस्टम सेटिंग्स → भाषाएं और इनपुट → डिवाइस पर वाक् पहचान पर जाएं, और आवश्यक भाषा डाउनलोड करें।</string>
+    <string name="cpu_fallback_dialog_title">CPU चेतावनी</string>
+    <string name="cpu_fallback_dialog_body">अनुरोधित मॉडल लोड नहीं किया जा सका। हो सकता है कि आपके उपकरण की CPU GGUF प्रारूप का समर्थन न करती हो या मॉडल उपलब्ध मेमोरी से अधिक हो। हल्के मॉडल के साथ फिर से कोशिश करें।</string>
+    <string name="cpu_fallback_dialog_retry">पुनः प्रयास करें</string>
     <string name="licenses_title">थर्ड-पार्टी लाइसेंसेस</string>
     <string name="licenses_desc">एप द्वारा उपयोग किए गए AI मॉडल और लाइब्रेरी</string>
     <string name="licenses_models">मॉडल:</string>

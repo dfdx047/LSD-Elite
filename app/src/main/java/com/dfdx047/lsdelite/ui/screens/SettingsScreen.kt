@@ -95,6 +95,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
     val context = LocalContext.current
     var editName by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
+    var showCpuFallbackDialog by remember { mutableStateOf(false) }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -223,7 +224,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                                 modifier = Modifier
                                     .padding(bottom = 8.dp)
                                     .fillMaxWidth()
-                                    .clickable { /* TODO: abrir dialog explicando o fallback */ },
+                                    .clickable { showCpuFallbackDialog = true },
                             )
                         }
                         Text(
@@ -292,6 +293,23 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                 )
             },
             confirmButton = { TextButton(onClick = { showLicenses = false }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
+
+    if (showCpuFallbackDialog) {
+        AlertDialog(
+            onDismissRequest = { showCpuFallbackDialog = false },
+            title = { Text(stringResource(R.string.cpu_fallback_dialog_title)) },
+            text = { Text(stringResource(R.string.cpu_fallback_dialog_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.clearCpuFallback()
+                    showCpuFallbackDialog = false
+                }) { Text(stringResource(R.string.cpu_fallback_dialog_retry)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCpuFallbackDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 

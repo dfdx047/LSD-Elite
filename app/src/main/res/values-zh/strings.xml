@@ -169,6 +169,10 @@
     <string name="live_thinking">思考中……（点击停止）</string>
     <string name="live_speaking">说话中……（点击中断）</string>
     <string name="live_model_missing">在聊天中下载 %1$s 以使用直播功能</string>
+    <string name="live_lang_unavailable">此语言不支持语音识别。请前往系统设置 → 语言和输入 → 设备端语音识别,下载所需语言。</string>
+    <string name="cpu_fallback_dialog_title">CPU警告</string>
+    <string name="cpu_fallback_dialog_body">无法加载请求的模型。设备CPU可能不支持GGUF格式，或模型超出可用内存。请尝试使用更轻量的模型重试。</string>
+    <string name="cpu_fallback_dialog_retry">重试</string>
     <string name="licenses_title">第三方许可</string>
     <string name="licenses_desc">应用使用的 AI 模型和库</string>
     <string name="licenses_models">模型：</string>
