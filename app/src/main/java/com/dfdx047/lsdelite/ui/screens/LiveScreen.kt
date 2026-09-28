@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,11 +89,14 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
     val latestState by rememberUpdatedState(state)
     var resumeListening by remember { mutableStateOf(false) }
 
+    // Resolve o idioma para o Modo Live a partir da preferência do app (fallback: sistema).
+    val liveLanguageTag = vm.preferences.value.selectedLanguageTag
+
     val speaker = remember {
-        LiveSpeaker(context) {
+        LiveSpeaker(context, {
             phase = LivePhase.IDLE
             resumeListening = true
-        }
+        }, languageTag = liveLanguageTag)
     }
     lateinit var listener: LiveListener
     fun startListening() {
@@ -114,6 +118,7 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
             onFailure = {
                 if (latestPhase == LivePhase.LISTENING) phase = LivePhase.IDLE
             },
+            languageTag = liveLanguageTag,
         )
     }
 
@@ -178,19 +183,27 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 16.dp),
+            modifier = Modifier.safeDrawingPadding()
+                .padding(horizontal = 24.dp)
+                .padding(top = 16.dp, bottom = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.fillMaxWidth()) {
-                IconButton(onClick = { onClose(state.conversationId) }, modifier = Modifier.align(Alignment.CenterStart)) {
-                    Icon(Icons.Rounded.Close, stringResource(R.string.action_close))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = { onClose(state.conversationId) }) {
+                    Icon(Icons.Rounded.Close, contentDescription = null)
                 }
-                Text(
-                    stringResource(R.string.live_title) + " · " + state.model.shortName,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.align(Alignment.Center),
-                )
             }
+
+            Text(
+                stringResource(R.string.live_title),
+                style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(Modifier.height(16.dp))
+
+            // Seletor de gênero da voz.
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                 SegmentedButton(
                     selected = !state.liveVoiceMale,

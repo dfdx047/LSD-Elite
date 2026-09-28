@@ -17,13 +17,25 @@ enum class LiveVoiceGender { FEMALE, MALE }
 
 /**
  * Fala as respostas com o TextToSpeech do sistema (vozes instaladas no aparelho — uso comercial
- * liberado, não embarcamos nenhuma voz). Escolhe uma voz local do idioma atual que pareça
+ * liberado, não embarcamos nenhuma voz). Escolhe uma voz local do idioma configurado que pareça
  * feminina/masculina pelo nome; se não houver pista, ajusta o tom da voz padrão.
  */
-class LiveSpeaker(context: Context, private val onFinished: () -> Unit) {
+class LiveSpeaker(
+    context: Context,
+    private val onFinished: () -> Unit,
+    private val languageTag: String? = null,
+) {
     private var ready = false
     @Volatile private var lastUtteranceId: String? = null
     private var gender = LiveVoiceGender.FEMALE
+
+    /** Locale resolvido a partir do languageTag (ou Locale.getDefault como fallback). */
+    private val locale: Locale
+        get() {
+            val tag = languageTag ?: return Locale.getDefault()
+            return try { Locale.forLanguageTag(tag) } catch (_: Exception) { Locale.getDefault() }
+        }
+
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
         if (ready) applyVoice()
@@ -46,10 +58,10 @@ class LiveSpeaker(context: Context, private val onFinished: () -> Unit) {
     }
 
     private fun applyVoice() {
-        val locale = Locale.getDefault()
-        runCatching { tts.language = locale }
+        val loc = locale
+        runCatching { tts.language = loc }
         val candidates = runCatching { tts.voices }.getOrNull().orEmpty()
-            .filter { it.locale.language == locale.language && !it.isNetworkConnectionRequired }
+            .filter { it.locale.language == loc.language && !it.isNetworkConnectionRequired }
         val match = candidates.firstOrNull { guessGender(it) == gender }
         if (match != null) {
             tts.voice = match
@@ -101,7 +113,7 @@ class LiveSpeaker(context: Context, private val onFinished: () -> Unit) {
         /** Tira Markdown e blocos de código (não faz sentido ler código em voz alta). */
         fun speakable(markdown: String): String = markdown
             .replace(Regex("```[\\s\\S]*?(```|$)"), " (código omitido) ")
-            .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+            .replace(Regex("\\[([^\\]]+)]\\([^)]*\\]"), "$1")
             .replace(Regex("[*_#`>|~]"), "")
             .replace(Regex("\\s+"), " ")
             .trim()
@@ -114,6 +126,7 @@ class LiveListener(
     private val onPartial: (String) -> Unit,
     private val onFinal: (String) -> Unit,
     private val onFailure: (Int) -> Unit,
+    private val languageTag: String? = null,
 ) : RecognitionListener {
     private val recognizer: SpeechRecognizer? = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -125,10 +138,17 @@ class LiveListener(
 
     val isAvailable: Boolean get() = recognizer != null
 
+    /** Locale resolvido a partir do languageTag (ou Locale.getDefault como fallback). */
+    private val locale: Locale
+        get() {
+            val tag = languageTag ?: return Locale.getDefault()
+            return try { Locale.forLanguageTag(tag) } catch (_: Exception) { Locale.getDefault() }
+        }
+
     fun start() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         }

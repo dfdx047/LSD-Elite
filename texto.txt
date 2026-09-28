@@ -1,31 +1,26 @@
-O build da store agora compila, mas trava em runtime com esse erro ao tentar baixar um modelo:
+Investigação anterior confirmou: o Modo Live (LiveSpeaker e LiveListener, em
+app/src/main/java/com/dfdx047/lsdelite/ui/components/LiveVoice.kt) ignora o idioma escolhido
+pelo usuário nas configurações do app (PreferencesRepository.selectedLanguageTag) e sempre usa
+Locale.getDefault() (idioma do sistema Android), tanto no SpeechRecognizer quanto no TextToSpeech.
 
-"GenieX download error [code=-1]: No implementation found for int com.geniex.sdk.jni.ModelManager.pull(...) - is the library loaded, e.g. System.loadLibrary?"
-
-Isso é um UnsatisfiedLinkError - o SDK GenieX não está sendo inicializado na build da store.
-
-DECISÃO DO PROJETO (nova, aplique isso): as builds personal e store vão ser funcionalmente IDÊNTICAS daqui pra frente - mesmos modelos, mesmas funcionalidades, sem nenhuma restrição na store. A única diferença entre elas será, futuramente, textos/telas de compliance (EULA, avisos de licença) que a store vai ter e a personal não. Isso é uma tarefa separada, não mexa nisso agora.
-
-INVESTIGAÇÃO:
-1. Rode: diff app/src/personal/java/com/dfdx047/lsdelite/ai_engine/GenieXLlmEngine.kt app/src/store/java/com/dfdx047/lsdelite/ai_engine/GenieXLlmEngine.kt
-   Me mostre o resultado. Minha suspeita é que a versão em app/src/store/ é um stub/placeholder que não inicializa o SDK de verdade (não chama System.loadLibrary nem o init real), enquanto a versão em app/src/personal/ é a implementação completa e funcional.
-2. Faça o mesmo diff para EngineFactoryImpl.kt nos dois flavors:
-   diff app/src/personal/java/com/dfdx047/lsdelite/ai_engine/EngineFactoryImpl.kt app/src/store/java/com/dfdx047/lsdelite/ai_engine/EngineFactoryImpl.kt
-   Me mostre o resultado também.
-
-CORREÇÃO (depois de eu ver os diffs e confirmar):
-- Se a versão de app/src/personal/ for a implementação completa e a de app/src/store/ for um stub: mova GenieXLlmEngine.kt (e EngineFactoryImpl.kt, se também estiver duplicado/divergente) para app/src/main/java/com/dfdx047/lsdelite/ai_engine/, como um arquivo único e compartilhado - exatamente como já foi feito com ModelRepository.kt.
-- Delete as duas cópias específicas de flavor (app/src/personal/.../GenieXLlmEngine.kt e app/src/store/.../GenieXLlmEngine.kt, e o mesmo para EngineFactoryImpl.kt se aplicável).
-- Ajuste qualquer import que precise mudar de pacote/local.
-- Recompile os dois:
-  ./gradlew assembleStoreDebug
-  ./gradlew assemblePersonalDebug
-  Os dois precisam compilar sem erro.
-- Gere o APK final da store (assembleStoreDebug já gera) pra eu instalar e testar o download de um modelo de verdade no aparelho.
+CORREÇÃO:
+1. Em LiveVoice.kt, altere LiveSpeaker e LiveListener para receberem um Locale (ou uma String de
+   language tag) como parâmetro no construtor, em vez de chamarem Locale.getDefault() internamente.
+2. Se o parâmetro vier nulo/vazio, mantenha Locale.getDefault() como fallback (para não quebrar
+   nada se por algum motivo a preferência não estiver setada).
+3. Em LiveScreen.kt (que instancia LiveSpeaker/LiveListener), leia o idioma atual via
+   PreferencesRepository.selectedLanguageTag (do jeito que LanguageUtils.getCurrentLanguageTag()
+   já faz) e passe esse Locale na hora de criar os dois.
+4. Aplique isso tanto no SpeechRecognizer (RecognizerIntent.EXTRA_LANGUAGE) quanto no
+   TextToSpeech (tts.language).
+5. Recompile os dois flavors:
+   ./gradlew assembleStoreDebug
+   ./gradlew assemblePersonalDebug
+   Ambos precisam compilar sem erro.
+6. Ao final: git add -A && git commit (mensagem descrevendo a correção).
 
 REGRAS DO PROJETO (sempre válidas):
 - Escreva cada arquivo inteiro de uma vez com write_to_file, nunca edições incrementais repetidas.
 - Use bash (não fish) para todos os comandos.
-- Antes de mexer em qualquer arquivo, mostre-me o diff que encontrou e a suspeita, antes de aplicar a correção - não presuma sem confirmar.
-- Se travar tentando a mesma correção mais de duas vezes sem sucesso, PARE e me mostre a evidência real em vez de continuar sozinho.
-- Ao final, rode: git add -A && git commit (mensagem descrevendo a unificação)
+- Se travar tentando a mesma correção mais de duas vezes sem sucesso, PARE e me mostre a evidência
+  real em vez de continuar sozinho.

@@ -107,6 +107,9 @@ class ChatViewModel(
     private val prefs: StateFlow<AppPreferences> =
         container.preferences.preferences.stateIn(viewModelScope, SharingStarted.Eagerly, AppPreferences())
 
+    /** Preferências atuais (idioma, modo de voz etc.). */
+    val preferences: StateFlow<AppPreferences> = prefs
+
     private val conversation = conversationId.flatMapLatest { id ->
         if (id == null) flowOf(null) else chat.observeConversation(id)
     }
