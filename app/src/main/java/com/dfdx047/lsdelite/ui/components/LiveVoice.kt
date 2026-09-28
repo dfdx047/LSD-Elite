@@ -12,6 +12,56 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import java.util.Locale
 
+/** Mapeamento de idioma → região padrão quando a tag vem sem país/região. */
+private val DEFAULT_REGION_MAP = mapOf(
+    "pt" to "PT",
+    "en" to "US",
+    "es" to "ES",
+    "fr" to "FR",
+    "de" to "DE",
+    "it" to "IT",
+    "ru" to "RU",
+    "ja" to "JP",
+    "zh" to "CN",
+    "hi" to "IN",
+)
+
+/**
+ * Resolve um languageTag (que pode ser apenas o código de idioma, ex: "pt") para uma tag completa
+ * com região, adequada para SpeechRecognizer e TextToSpeech.
+ *
+ * Regras:
+ * 1. Se a tag já contém hífen/região (ex: "pt-BR"), retorna direto.
+ * 2. Se o idioma da tag bater com Locale.getDefault().language, usa Locale.getDefault() inteiro
+ *    (preserva a região real do aparelho quando coincide).
+ * 3. Senão, procura a região padrão na tabela DEFAULT_REGION_MAP.
+ * 4. Fallback final: Locale.getDefault().
+ */
+private fun resolveLanguageTag(tag: String?): Locale {
+    if (tag == null) return Locale.getDefault()
+
+    // Se já tem região (contém "-"), tenta usar direto.
+    if (tag.contains("-")) {
+        try { return Locale.forLanguageTag(tag) } catch (_: Exception) { /* falls through */ }
+    }
+
+    val idioma = tag.lowercase()
+
+    // Se o idioma bater com o do sistema, usa o locale completo do dispositivo (com região real).
+    if (idioma == Locale.getDefault().language) {
+        return Locale.getDefault()
+    }
+
+    // Região padrão por idioma.
+    val regiao = DEFAULT_REGION_MAP[idioma]
+    if (regiao != null) {
+        try { return Locale(idioma, regiao.lowercase()) } catch (_: Exception) { /* falls through */ }
+    }
+
+    // Fallback final.
+    return Locale.getDefault()
+}
+
 /** Voz do modo Live. O Android não expõe o gênero da voz, então usamos pistas no nome + tom. */
 enum class LiveVoiceGender { FEMALE, MALE }
 
@@ -30,11 +80,7 @@ class LiveSpeaker(
     private var gender = LiveVoiceGender.FEMALE
 
     /** Locale resolvido a partir do languageTag (ou Locale.getDefault como fallback). */
-    private val locale: Locale
-        get() {
-            val tag = languageTag ?: return Locale.getDefault()
-            return try { Locale.forLanguageTag(tag) } catch (_: Exception) { Locale.getDefault() }
-        }
+    private val locale: Locale get() = resolveLanguageTag(languageTag)
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
@@ -139,11 +185,7 @@ class LiveListener(
     val isAvailable: Boolean get() = recognizer != null
 
     /** Locale resolvido a partir do languageTag (ou Locale.getDefault como fallback). */
-    private val locale: Locale
-        get() {
-            val tag = languageTag ?: return Locale.getDefault()
-            return try { Locale.forLanguageTag(tag) } catch (_: Exception) { Locale.getDefault() }
-        }
+    private val locale: Locale get() = resolveLanguageTag(languageTag)
 
     fun start() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {

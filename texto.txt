@@ -1,23 +1,27 @@
-Investigação anterior confirmou: o Modo Live (LiveSpeaker e LiveListener, em
-app/src/main/java/com/dfdx047/lsdelite/ui/components/LiveVoice.kt) ignora o idioma escolhido
-pelo usuário nas configurações do app (PreferencesRepository.selectedLanguageTag) e sempre usa
-Locale.getDefault() (idioma do sistema Android), tanto no SpeechRecognizer quanto no TextToSpeech.
+Causa raiz confirmada pela investigação anterior: PreferencesRepository.selectedLanguageTag guarda
+tags curtas sem região (ex: "pt", "en", "es"), porque LanguageUtils.SUPPORTED_TAGS assim as define.
+Quando essa tag curta é passada direto pro RecognizerIntent.EXTRA_LANGUAGE via
+Locale.forLanguageTag(tag).toLanguageTag(), o resultado continua sendo "pt" (sem região), o que o
+SpeechRecognizer do Android rejeita em muitos aparelhos, causando erro imediato ao ouvir.
 
 CORREÇÃO:
-1. Em LiveVoice.kt, altere LiveSpeaker e LiveListener para receberem um Locale (ou uma String de
-   language tag) como parâmetro no construtor, em vez de chamarem Locale.getDefault() internamente.
-2. Se o parâmetro vier nulo/vazio, mantenha Locale.getDefault() como fallback (para não quebrar
-   nada se por algum motivo a preferência não estiver setada).
-3. Em LiveScreen.kt (que instancia LiveSpeaker/LiveListener), leia o idioma atual via
-   PreferencesRepository.selectedLanguageTag (do jeito que LanguageUtils.getCurrentLanguageTag()
-   já faz) e passe esse Locale na hora de criar os dois.
-4. Aplique isso tanto no SpeechRecognizer (RecognizerIntent.EXTRA_LANGUAGE) quanto no
-   TextToSpeech (tts.language).
-5. Recompile os dois flavors:
+1. Em LiveVoice.kt, crie uma função helper (pode ser top-level no arquivo ou num objeto pequeno)
+   que resolve uma tag curta de idioma para uma tag completa com região, com esta lógica:
+   a. Se Locale.getDefault().language for igual ao idioma da tag curta, use Locale.getDefault()
+      inteiro (mantém a região real do aparelho quando o idioma bate).
+   b. Senão, use uma tabela de região padrão por idioma:
+      "pt" -> "pt-PT", "en" -> "en-US", "es" -> "es-ES", "fr" -> "fr-FR", "de" -> "de-DE",
+      "it" -> "it-IT", "ru" -> "ru-RU", "ja" -> "ja-JP", "zh" -> "zh-CN", "hi" -> "hi-IN"
+   c. Se a tag já vier com região (ex: já contém "-"), use ela direto sem modificar.
+2. Use essa função tanto na propriedade `locale` de LiveSpeaker quanto na de LiveListener, no lugar
+   da chamada direta a Locale.forLanguageTag(tag).
+3. Mantenha o fallback existente para Locale.getDefault() quando languageTag for null ou a resolução
+   falhar - isso já está certo, não mude.
+4. Recompile os dois flavors:
    ./gradlew assembleStoreDebug
    ./gradlew assemblePersonalDebug
-   Ambos precisam compilar sem erro.
-6. Ao final: git add -A && git commit (mensagem descrevendo a correção).
+   Os dois precisam compilar sem erro.
+5. Ao final: git add -A && git commit (mensagem descrevendo o fix da regressão).
 
 REGRAS DO PROJETO (sempre válidas):
 - Escreva cada arquivo inteiro de uma vez com write_to_file, nunca edições incrementais repetidas.
