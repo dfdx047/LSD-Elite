@@ -184,4 +184,11 @@
     <string name="llm_unsupported_device_message">Cet appareil n\'expose pas le DSP Hexagon (CDSP) et le SDK d\'IA locale ne peut pas démarrer. Mettez à jour le micrologiciel ou essayez un autre appareil.</string>
     <string name="hw_cdsp_missing">Cet appareil n\'expose pas le Hexagon (CDSP). Les modèles locaux ne peuvent pas être chargés avec ce micrologiciel.</string>
 
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">Lourd pour cette puce</string>
+    <string name="heavy_model_title">Modèle lourd</string>
+    <string name="heavy_model_message">Ce modèle est volumineux pour votre processeur. Il peut ralentir, chauffer l\'appareil et utiliser un contexte plus petit, donc les chats seront résumés plus souvent. Pour ce type de modèle, un Snapdragon 8 Elite est recommandé.</string>
+    <string name="heavy_model_continue">Continuer</string>
+    <string name="heavy_model_cancel">Annuler</string>
+
 </resources>

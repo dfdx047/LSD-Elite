@@ -183,4 +183,11 @@
     <string name="llm_unsupported_device_message">このデバイスではHexagon DSP（CDSP）が利用できないため、ローカルAI SDKを起動できません。ファームウェアを更新するか、別のデバイスをお試しください。</string>
     <string name="hw_cdsp_missing">このデバイスではHexagon（CDSP）が利用できません。このファームウェアではローカルモデルをロードできません。</string>
 
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">このチップには重い</string>
+    <string name="heavy_model_title">重いモデル</string>
+    <string name="heavy_model_message">このモデルはあなたのプロセッサには大きすぎます。遅くなったり、デバイスが加熱したり、コンテキストが小さくなることがあり、チャットがより頻繁に要約される可能性があります。このようなモデルにはSnapdragon 8 Eliteを推奨します。</string>
+    <string name="heavy_model_continue">続ける</string>
+    <string name="heavy_model_cancel">キャンセル</string>
+
 </resources>

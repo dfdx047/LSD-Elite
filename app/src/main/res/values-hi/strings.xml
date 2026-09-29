@@ -183,4 +183,11 @@
     <string name="llm_unsupported_device_title">स्थानीय मॉडल अनुपलब्ध</string>
     <string name="llm_unsupported_device_message">इस डिवाइस में हिक्सागन DSP (CDSP) उपलब्ध नहीं है और स्थानीय AI SDK शुरू नहीं हो सकता. फर्मवेयर अपडेट करें या एक अन्य डिवाइस का प्रयास करें.</string>
     <string name="hw_cdsp_missing">इस डिवाइस में हिक्सागन (CDSP) उपलब्ध नहीं है. इस फर्मवेयर के साथ स्थानीय मॉडल लोड नहीं किए जा सकते.</string>
+
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">इस चिप के लिए भारी</string>
+    <string name="heavy_model_title">भारी मॉडल</string>
+    <string name="heavy_model_message">यह मॉडल आपके प्रोसेसर के लिए बड़ा है। यह धीमा हो सकता है, डिवाइस गर्म हो सकता है और छोटा संदर्भ उपयोग कर सकता है, इसलिए चैट अक्सर सारांशित होगी। ऐसे मॉडलों के लिए Snapdragon 8 Elite अनुशंसित है।</string>
+    <string name="heavy_model_continue">जारी रखें</string>
+    <string name="heavy_model_cancel">रद्द करें</string>
 </resources>

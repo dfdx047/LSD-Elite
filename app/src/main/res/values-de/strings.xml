@@ -181,4 +181,11 @@
     <string name="llm_unsupported_device_title">Lokale Modelle nicht verfügbar</string>
     <string name="llm_unsupported_device_message">Dieses Gerät bietet keinen Hexagon-DSP (CDSP) an und das lokale KI-SDK kann nicht starten. Aktualisieren Sie die Firmware oder verwenden Sie ein anderes Gerät.</string>
     <string name="hw_cdsp_missing">Dieses Gerät bietet keinen Hexagon (CDSP) an. Lokale Modelle können mit dieser Firmware nicht geladen werden.</string>
+
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">Schwer für diesen Chip</string>
+    <string name="heavy_model_title">Schweres Modell</string>
+    <string name="heavy_model_message">Dieses Modell ist groß für Ihren Prozessor. Es kann langsam werden, das Gerät erwärmen und einen kleineren Kontext verwenden, sodass Chats häufiger zusammengefasst werden. Für solche Modelle wird ein Snapdragon 8 Elite empfohlen.</string>
+    <string name="heavy_model_continue">Fortsetzen</string>
+    <string name="heavy_model_cancel">Abbrechen</string>
 </resources>

@@ -4,6 +4,8 @@ import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -16,8 +18,10 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,19 +32,30 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dfdx047.lsdelite.R
+import com.dfdx047.lsdelite.ai_engine.HardwareGuard
+import com.dfdx047.lsdelite.ai_engine.ContextSize
 import com.dfdx047.lsdelite.data.repository.ModelStatus
 import com.dfdx047.lsdelite.model.AiModel
 import com.dfdx047.lsdelite.model.ModelChannel
 import com.dfdx047.lsdelite.model.ModelKind
 import com.dfdx047.lsdelite.viewmodel.ModelOption
+import kotlinx.coroutines.launch
 
 /**
  * Seletor de modelo do topo do chat (como o do Gemini): todos os modelos de texto, baixados
@@ -58,6 +73,8 @@ fun ModelPickerSheet(
     onThinkingChange: (Boolean) -> Unit,
     onOpenManager: () -> Unit,
     onDismiss: () -> Unit,
+    preferencesRepository: com.dfdx047.lsdelite.data.repository.PreferencesRepository? = null,
+    deviceRamGb: Int = 12,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -70,11 +87,11 @@ fun ModelPickerSheet(
         ) {
             SectionLabel(stringResource(R.string.picker_section_chat))
             options.filter { it.model.kind == ModelKind.LLM_CHAT }.forEach { option ->
-                ModelRow(option, option.model.id == selected.id, onSelect, onDownload, onCancelDownload)
+                ModelRow(option, option.model.id == selected.id, onSelect, onDownload, onCancelDownload, preferencesRepository, deviceRamGb)
             }
             SectionLabel(stringResource(R.string.picker_section_code))
             options.filter { it.model.kind == ModelKind.LLM_CODER }.forEach { option ->
-                ModelRow(option, option.model.id == selected.id, onSelect, onDownload, onCancelDownload)
+                ModelRow(option, option.model.id == selected.id, onSelect, onDownload, onCancelDownload, preferencesRepository, deviceRamGb)
             }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -124,8 +141,32 @@ private fun ModelRow(
     onSelect: (AiModel) -> Unit,
     onDownload: (AiModel) -> Unit,
     onCancelDownload: (AiModel) -> Unit,
+    preferencesRepository: com.dfdx047.lsdelite.data.repository.PreferencesRepository? = null,
+    deviceRamGb: Int = 12,
 ) {
     val model = option.model
+
+    // Check if model is heavy (non-TOP chip + size exceeds threshold)
+    val isHeavy = HardwareGuard.isSnapdragon &&
+        !HardwareGuard.isEliteTier &&
+        model.approxSizeBytes > ContextSize.HEAVY_THRESHOLD_BYTES
+
+    // Reactive acknowledged state: collect from the Flow so it updates when acked
+    val heavyAckedSet by remember(preferencesRepository) {
+        preferencesRepository?.heavyAckedFlow ?: kotlinx.coroutines.flow.flowOf(emptySet())
+    }.collectAsState(initial = emptySet())
+    val hasBeenAcknowledged = model.id in heavyAckedSet
+
+    var showHeavyWarning by remember { mutableStateOf(false) }
+
+    val wrappedOnSelect: (AiModel) -> Unit = { selectedModel ->
+        if (isHeavy && !hasBeenAcknowledged) {
+            showHeavyWarning = true
+        } else {
+            onSelect(selectedModel)
+        }
+    }
+
     ListItem(
         headlineContent = { Text(model.shortName) },
         supportingContent = {
@@ -145,20 +186,64 @@ private fun ModelRow(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+                // Combined warning: show ONE line when ramWarning is present, even if also heavy.
+                // Only show the heavy badge when there's no ramWarning already displayed.
                 if (option.ramWarning) {
                     Text(
-                        stringResource(R.string.model_ram_warning, model.recommendedRamGb, option.deviceRamGb),
+                        stringResource(R.string.model_ram_warning, model.recommendedRamGb, deviceRamGb),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
+                    )
+                } else if (isHeavy) {
+                    Text(
+                        stringResource(R.string.heavy_model_badge),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 }
             }
         },
-        leadingContent = { RadioButton(selected = isSelected, onClick = { onSelect(model) }) },
+        leadingContent = { RadioButton(selected = isSelected, onClick = { wrappedOnSelect(model) }) },
         trailingContent = { ModelStatusAction(option.status, { onDownload(model) }, { onCancelDownload(model) }) },
-        modifier = Modifier.clickable { onSelect(model) },
+        modifier = Modifier.clickable { wrappedOnSelect(model) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     )
+
+    // Heavy model warning dialog
+    if (showHeavyWarning && isHeavy && !hasBeenAcknowledged) {
+        val coroutineScope = rememberCoroutineScope()
+        AlertDialog(
+            onDismissRequest = { showHeavyWarning = false },
+            icon = {
+                Icon(
+                    Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            title = { Text(stringResource(R.string.heavy_model_title)) },
+            text = {
+                Text(stringResource(R.string.heavy_model_message))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showHeavyWarning = false
+                    coroutineScope.launch { preferencesRepository?.ackHeavyModel(model.id) }
+                    onSelect(model)
+                }) {
+                    Text(stringResource(R.string.heavy_model_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    // Cancel: only close the dialog, keep the previous model selected
+                    showHeavyWarning = false
+                }) {
+                    Text(stringResource(R.string.heavy_model_cancel))
+                }
+            },
+        )
+    }
 }
 
 /** Texto de status curto: "Pronto", "Baixando 42%", "4,7 GB" (não baixado)… */

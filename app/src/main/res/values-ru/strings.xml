@@ -183,4 +183,11 @@
     <string name="llm_unsupported_device_message">Это устройство не предоставляет доступ к DSP Hexagon (CDSP), и локальный SDK ИИ не может запуститься. Обновите прошивку или попробуйте другое устройство.</string>
     <string name="hw_cdsp_missing">Это устройство не предоставляет доступ к Hexagon (CDSP). Локальные модели не могут быть загружены с этой прошивкой.</string>
 
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">Тяжёлый для этого чипа</string>
+    <string name="heavy_model_title">Тяжёлая модель</string>
+    <string name="heavy_model_message">Эта модель велика для вашего процессора. Она может замедлить работу, нагреть устройство и использовать меньший контекст, поэтому чаты будут чаще сжиматься. Для таких моделей рекомендуется Snapdragon 8 Elite.</string>
+    <string name="heavy_model_continue">Продолжить</string>
+    <string name="heavy_model_cancel">Отмена</string>
+
 </resources>

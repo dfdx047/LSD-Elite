@@ -1,6 +1,7 @@
 package com.dfdx047.lsdelite.model
 
 import com.dfdx047.lsdelite.BuildConfig
+import com.dfdx047.lsdelite.ai_engine.ContextSize
 
 enum class ModelKind { LLM_CHAT, LLM_CODER, DIFFUSION }
 
@@ -59,6 +60,9 @@ data class AiModel(
     /** RAM total recomendada no aparelho (flag usada nos avisos do seletor/gerenciador). */
     val recommendedRamGb: Int
         get() = if (approxSizeBytes <= 2_700L * 1024 * 1024) 8 else 12
+
+    /** Modelo "pesado" (> 3 GB): usa contexto menor e pode causar lentidão/caleamento em chips abaixo do 8 Elite. */
+    val isHeavy: Boolean get() = approxSizeBytes > ContextSize.HEAVY_THRESHOLD_BYTES
 }
 
 object ModelCatalog {

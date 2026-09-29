@@ -184,4 +184,11 @@
     <string name="llm_unsupported_device_message">Questo dispositivo non espone il DSP Hexagon (CDSP) e il SDK di IA locale non può avviarsi. Aggiorna il firmware o prova un altro dispositivo.</string>
     <string name="hw_cdsp_missing">Questo dispositivo non espone il Hexagon (CDSP). I modelli locali non possono essere caricati con questo firmware.</string>
 
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">Pesante per questo chip</string>
+    <string name="heavy_model_title">Modello pesante</string>
+    <string name="heavy_model_message">Questo modello è grande per il tuo processore. Può rallentare, surriscaldare il dispositivo e usare un contesto più piccolo, quindi le chat verranno riassunte più spesso. Per modelli come questo, si consiglia un Snapdragon 8 Elite.</string>
+    <string name="heavy_model_continue">Continua</string>
+    <string name="heavy_model_cancel">Annulla</string>
+
 </resources>

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.dfdx047.lsdelite.model.ChatMode
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +49,8 @@ data class AppPreferences(
     val selectedLanguageTag: String? = null,
     /** Se o último load() de modelo crashou com um backend específico, força CPU na próxima. */
     val forcedCpuBackend: Boolean = false,
+    /** IDs dos modelos pesados que já receberam aviso e foram confirmados pelo usuário. */
+    val heavyAcked: Set<String> = emptySet(),
 )
 
 class PreferencesRepository(context: Context) {
@@ -71,6 +74,7 @@ class PreferencesRepository(context: Context) {
         val IMG_SEED = longPreferencesKey("img_seed")
         val IMG_VPRED = booleanPreferencesKey("img_vpred")
         val IMG_VAESCALE = booleanPreferencesKey("img_vae_scale")
+        val HEAVY_ACKED = stringSetPreferencesKey("heavy_acked")
     }
 
     val preferences: Flow<AppPreferences> = store.data.map { p ->
@@ -94,6 +98,7 @@ class PreferencesRepository(context: Context) {
                 vPrediction = p[Keys.IMG_VPRED] ?: false,
                 vaeScaling = p[Keys.IMG_VAESCALE] ?: false,
             ),
+            heavyAcked = p[Keys.HEAVY_ACKED] ?: emptySet(),
         )
     }
 
@@ -125,4 +130,16 @@ class PreferencesRepository(context: Context) {
         val seed = settings.fixedSeed
         if (seed == null) it.remove(Keys.IMG_SEED) else it[Keys.IMG_SEED] = seed
     }
+
+    suspend fun ackHeavyModel(modelId: String) = store.edit { prefs ->
+        val current = prefs[Keys.HEAVY_ACKED] ?: emptySet()
+        prefs[Keys.HEAVY_ACKED] = current + modelId
+    }
+
+    fun isModelHeavyAcknowledged(modelId: String): Boolean {
+        return false  // placeholder — actual check uses preferences flow in UI layer
+    }
+
+    /** Reactive stream of acknowledged heavy model IDs. */
+    val heavyAckedFlow: Flow<Set<String>> = store.data.map { it[Keys.HEAVY_ACKED] ?: emptySet() }
 }

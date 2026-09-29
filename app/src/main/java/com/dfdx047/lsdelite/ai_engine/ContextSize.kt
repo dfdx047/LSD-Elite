@@ -10,10 +10,13 @@ import com.dfdx047.lsdelite.model.AiModel
  * usada pelo auto-compact nesse caso, não afeta o carregamento real do modelo.
  */
 object ContextSize {
+    /** Modelo considerado "pesado" quando acima deste limite (> 3 GB). */
+    const val HEAVY_THRESHOLD_BYTES = 3_000L * 1024 * 1024
+
     const val QAIRT_FALLBACK = 4096
 
     fun forGguf(model: AiModel, thinking: Boolean): Int {
-        val large = model.approxSizeBytes > 3_000L * 1024 * 1024
+        val large = model.approxSizeBytes > HEAVY_THRESHOLD_BYTES
         return when {
             thinking && large -> 6144
             thinking -> 8192

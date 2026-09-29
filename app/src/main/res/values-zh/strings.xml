@@ -183,4 +183,11 @@
     <string name="llm_unsupported_device_title">本地模型不可用</string>
     <string name="llm_unsupported_device_message">此设备未提供 Hexagon DSP（CDSP），本地 AI SDK 无法启动。请更新固件或尝试其他设备。</string>
     <string name="hw_cdsp_missing">此设备未提供 Hexagon（CDSP）。使用此固件无法加载本地模型。</string>
+
+    <!-- Heavy model warning on chips below 8 Elite -->
+    <string name="heavy_model_badge">此芯片运行吃力</string>
+    <string name="heavy_model_title">大型模型</string>
+    <string name="heavy_model_message">此模型对您的处理器来说过大。可能会导致运行缓慢、设备发热并使用较小的上下文，因此聊天记录会更频繁地被压缩。对于此类模型，建议使用 Snapdragon 8 Elite。</string>
+    <string name="heavy_model_continue">继续</string>
+    <string name="heavy_model_cancel">取消</string>
 </resources>
