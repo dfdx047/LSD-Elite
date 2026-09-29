@@ -9,6 +9,7 @@ import com.dfdx047.lsdelite.ai_engine.DeviceThermal
 import com.dfdx047.lsdelite.ai_engine.DiffusionService
 import com.dfdx047.lsdelite.ai_engine.LlmService
 import com.dfdx047.lsdelite.ai_engine.LlmTurn
+import com.dfdx047.lsdelite.ai_engine.LlmUnsupportedDeviceException
 import com.dfdx047.lsdelite.data.repository.ChatRepository
 import com.dfdx047.lsdelite.data.repository.ImageRepository
 import com.dfdx047.lsdelite.model.AiModel
@@ -67,6 +68,14 @@ class GenerationManager(
 
     private val chatJobs = ConcurrentHashMap<Long, Job>()
 
+    /** Flag que indica dispositivo não suportado (CDSP ausente). */
+    internal val _unsupportedDevice = MutableStateFlow(false)
+    val unsupportedDevice: StateFlow<Boolean> = _unsupportedDevice.asStateFlow()
+
+    fun dismissUnsupportedDevice() {
+        _unsupportedDevice.value = false
+    }
+
     /** Descarrega o modelo de texto depois de um tempo sem uso (libera ~5 GB de RAM e bateria). */
     private var idleUnloadJob: Job? = null
 
@@ -122,6 +131,8 @@ class GenerationManager(
                 }
             } catch (e: CancellationException) {
                 // Parado pelo usuário: guarda o que já tinha saído.
+            } catch (e: LlmUnsupportedDeviceException) {
+                _unsupportedDevice.value = true
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {

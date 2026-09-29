@@ -179,5 +179,8 @@
     <string name="model_channel_latest">Новый · свежая версия (меньше протестирована)</string>
     <string name="composing_chat">Сжатие чата…</string>
     <string name="chat_compacted_here">Чат сжат до этого места</string>
-</resources>
+    <string name="llm_unsupported_device_title">Локальные модели недоступны</string>
+    <string name="llm_unsupported_device_message">Это устройство не предоставляет доступ к DSP Hexagon (CDSP), и локальный SDK ИИ не может запуститься. Обновите прошивку или попробуйте другое устройство.</string>
+    <string name="hw_cdsp_missing">Это устройство не предоставляет доступ к Hexagon (CDSP). Локальные модели не могут быть загружены с этой прошивкой.</string>
 
+</resources>

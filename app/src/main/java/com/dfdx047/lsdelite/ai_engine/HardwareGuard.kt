@@ -95,6 +95,8 @@ object HardwareGuard {
                 java.io.RandomAccessFile("/dev/cdsp", "r").use { true }
             } catch (_: Exception) { false }
         }
+    /** Verdadeiro quando o CDSP (DSP Hexagon) está acessível — usado para bloquear load antes do crash. */
+    val cdspAvailable: Boolean get() = CdspProbe.isAvailable()
 
     fun requireSnapdragon() {
         if (!isSnapdragon) throw UnsupportedHardwareException(friendlyName)

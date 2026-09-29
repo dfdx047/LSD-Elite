@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -300,6 +301,19 @@ fun ChatScreen(
                 onOpenModels()
             },
             onDismiss = { showPicker = false },
+        )
+    }
+
+    if (state.unsupportedDevice) {
+        AlertDialog(
+            onDismissRequest = { vm.dismissUnsupportedDevice() },
+            confirmButton = {
+                TextButton(onClick = vm::dismissUnsupportedDevice) {
+                    Text(stringResource(R.string.action_close))
+                }
+            },
+            title = { Text(stringResource(R.string.llm_unsupported_device_title)) },
+            text = { Text(stringResource(R.string.llm_unsupported_device_message)) },
         )
     }
 }

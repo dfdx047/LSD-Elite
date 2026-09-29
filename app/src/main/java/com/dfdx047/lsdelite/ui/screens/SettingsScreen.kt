@@ -12,9 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -40,6 +42,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -48,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Gavel
@@ -67,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dfdx047.lsdelite.LanguageUtils
 import com.dfdx047.lsdelite.R
+import com.dfdx047.lsdelite.ai_engine.HardwareGuard
 import com.dfdx047.lsdelite.findActivity
 import com.dfdx047.lsdelite.model.ChatMode
 import com.dfdx047.lsdelite.ui.components.TextInputDialog
@@ -205,8 +212,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
         }
 
         section(R.string.settings_hardware)
+        val hw = vm.hardware.value
         item {
-            val hw = vm.hardware.value
             ListItem(
                 headlineContent = {
                     Text(
@@ -226,6 +233,28 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                                     .fillMaxWidth()
                                     .clickable { showCpuFallbackDialog = true },
                             )
+                        }
+                        // Aviso fixo: CDSP ausente (hardware não suportado para LLM local)
+                        if (!HardwareGuard.cdspAvailable) {
+                            Card(
+                                modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth(),
+                                colors = androidx.compose.material3.CardDefaults.cardColors().copy(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                ),
+                            ) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text(
+                                        stringResource(R.string.llm_unsupported_device_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        stringResource(R.string.hw_cdsp_missing),
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
+                            }
                         }
                         Text(
                             stringResource(R.string.hw_soc, hw.socName) + "\n" +

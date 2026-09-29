@@ -43,6 +43,10 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
     override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean) {
         HardwareGuard.requireSnapdragon()
+        // Verifica CDSP ANTES de chamar o SDK — evita SIGABRT no AYN Odin 3 (CQ8725S)
+        if (!HardwareGuard.cdspAvailable) {
+            throw LlmUnsupportedDeviceException("cdsp_missing")
+        }
         ensureSdkInitialized(context)
 
         val key = "${model.id}#$thinking"

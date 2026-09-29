@@ -180,4 +180,7 @@
     <string name="model_channel_latest">नया · हालिया संस्करण (कम परीक्षण किया गया)</string>
     <string name="composing_chat">चैट का सारांश बनाया जा रहा है…</string>
     <string name="chat_compacted_here">यहाँ तक चैट का सारांश बना</string>
+    <string name="llm_unsupported_device_title">स्थानीय मॉडल अनुपलब्ध</string>
+    <string name="llm_unsupported_device_message">इस डिवाइस में हिक्सागन DSP (CDSP) उपलब्ध नहीं है और स्थानीय AI SDK शुरू नहीं हो सकता. फर्मवेयर अपडेट करें या एक अन्य डिवाइस का प्रयास करें.</string>
+    <string name="hw_cdsp_missing">इस डिवाइस में हिक्सागन (CDSP) उपलब्ध नहीं है. इस फर्मवेयर के साथ स्थानीय मॉडल लोड नहीं किए जा सकते.</string>
 </resources>

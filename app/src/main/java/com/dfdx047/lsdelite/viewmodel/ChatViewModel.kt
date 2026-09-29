@@ -14,6 +14,7 @@ import com.dfdx047.lsdelite.ai_engine.DeviceMemory
 import com.dfdx047.lsdelite.ai_engine.DeviceThermal
 import com.dfdx047.lsdelite.ai_engine.HardwareGuard
 import com.dfdx047.lsdelite.ai_engine.LlmTurn
+import com.dfdx047.lsdelite.ai_engine.LlmUnsupportedDeviceException
 import com.dfdx047.lsdelite.ai_engine.SimulatedLlmEngine
 import com.dfdx047.lsdelite.data.repository.AppPreferences
 import com.dfdx047.lsdelite.data.repository.ModelStatus
@@ -28,6 +29,7 @@ import com.dfdx047.lsdelite.model.ModelCatalog
 import com.dfdx047.lsdelite.model.ModelKind
 import com.dfdx047.lsdelite.model.Role
 import com.dfdx047.lsdelite.model.splitThinking
+import com.dfdx047.lsdelite.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +67,7 @@ data class ChatUiState(
     val thinking: Boolean = false,
     val isSimulated: Boolean = false,
     val hardwareSupported: Boolean = true,
+    val unsupportedDevice: Boolean = false,
     val userName: String = "",
     val error: String? = null,
     /** Aviso não bloqueante (memória, temperatura…). */
@@ -128,12 +131,12 @@ class ChatViewModel(
     }
 
     private data class ConversationData(val conv: Conversation?, val messages: List<ChatMessage>, val folder: Folder?)
-    private data class Live(val replies: Map<Long, String>, val errors: Map<Long, String>)
+    private data class Live(val replies: Map<Long, String>, val errors: Map<Long, String>, val isUnsupportedDevice: Boolean)
     private data class Extras(val selected: String?, val error: String?, val notice: String?, val compacting: Boolean)
 
     val uiState: StateFlow<ChatUiState> = combine(
         combine(conversation, persisted, folder) { c, m, f -> ConversationData(c, m, f) },
-        combine(generation.replies, generation.chatErrors) { r, e -> Live(r, e) },
+        combine(generation.replies, generation.chatErrors, generation.unsupportedDevice) { r, e, u -> Live(r, e, u) },
         models.status,
         prefs,
         combine(selectedModelId, localError, notice, _compacting) { s, e, n, c -> Extras(s, e, n, c) },
@@ -146,6 +149,7 @@ class ChatViewModel(
         } else {
             data.messages
         }
+        val conversationError = id?.let { live.errors[it] }
         ChatUiState(
             conversationId = id,
             title = data.conv?.title.orEmpty(),
@@ -158,13 +162,14 @@ class ChatViewModel(
                 ModelOption(it, statuses[it.id] ?: ModelStatus.NotDownloaded, container.deviceRamGb, it.id in recommendedIds)
             },
             untestedChip = HardwareGuard.untestedWarning,
+            notice = if (noticeText != null) noticeText else (if (!HardwareGuard.cdspAvailable && !live.isUnsupportedDevice) container.appContext.getString(R.string.hw_cdsp_missing) else null),
             liveVoiceMale = p.liveVoiceMale,
             thinking = p.thinking,
             isSimulated = llm.engine is SimulatedLlmEngine,
-            hardwareSupported = HardwareGuard.isSnapdragon,
+            hardwareSupported = HardwareGuard.isSnapdragon && !live.isUnsupportedDevice,
+            unsupportedDevice = live.isUnsupportedDevice,
             userName = p.userName,
-            error = error ?: id?.let { live.errors[it] },
-            notice = noticeText,
+            error = conversationError,
             compacting = isCompacting,
             summarizedThroughId = data.conv?.summarizedThroughMessageId,
         )
@@ -212,6 +217,10 @@ class ChatViewModel(
 
     fun dismissNotice() {
         notice.value = null
+    }
+
+    fun dismissUnsupportedDevice() {
+        generation.dismissUnsupportedDevice()
     }
 
     fun stop() {
@@ -368,6 +377,10 @@ class ChatViewModel(
                 summaryPrompt,
             ).toList().joinToString("")
             splitThinking(raw).answer.trim().take(SUMMARY_MAX_CHARS)
+        } catch (e: LlmUnsupportedDeviceException) {
+            Log.w(TAG, "Dispositivo não suporta LLM local", e)
+            generation._unsupportedDevice.value = true
+            null
         } catch (e: CancellationException) {
             llm.stop()
             throw e

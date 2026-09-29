@@ -163,6 +163,8 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    // Unit tests
+    testImplementation("junit:junit:4.13.2")
 
     // GenieX: motor real de Chat/Coder (LLM em NPU/GPU Snapdragon) e Stable Diffusion via QNN —
     // SDK da Qualcomm BSD-3-Clause, redistribuição permitida em ambos os flavors.

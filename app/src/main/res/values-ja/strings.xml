@@ -179,5 +179,8 @@
     <string name="model_channel_latest">新しい · 最新バージョン（テスト不足）</string>
     <string name="composing_chat">チャットを圧縮中…</string>
     <string name="chat_compacted_here">ここまでチャットを圧縮</string>
-</resources>
+    <string name="llm_unsupported_device_title">ローカルモデルを利用できません</string>
+    <string name="llm_unsupported_device_message">このデバイスではHexagon DSP（CDSP）が利用できないため、ローカルAI SDKを起動できません。ファームウェアを更新するか、別のデバイスをお試しください。</string>
+    <string name="hw_cdsp_missing">このデバイスではHexagon（CDSP）が利用できません。このファームウェアではローカルモデルをロードできません。</string>
 
+</resources>

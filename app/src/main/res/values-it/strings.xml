@@ -180,5 +180,8 @@
     <string name="model_channel_latest">Nuovo · versione recente (meno testata)</string>
     <string name="composing_chat">Compressione chat…</string>
     <string name="chat_compacted_here">Chat compresso fino a qui</string>
-</resources>
+    <string name="llm_unsupported_device_title">Modelli locali non disponibili</string>
+    <string name="llm_unsupported_device_message">Questo dispositivo non espone il DSP Hexagon (CDSP) e il SDK di IA locale non può avviarsi. Aggiorna il firmware o prova un altro dispositivo.</string>
+    <string name="hw_cdsp_missing">Questo dispositivo non espone il Hexagon (CDSP). I modelli locali non possono essere caricati con questo firmware.</string>
 
+</resources>
