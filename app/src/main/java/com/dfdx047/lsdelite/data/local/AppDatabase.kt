@@ -35,6 +35,10 @@ data class ConversationEntity(
     val folderId: Long? = null,
     /** Último modelo usado nesta conversa (id do catálogo). */
     val modelId: String? = null,
+    /** Resumo da conversa para auto-compactação do histórico. */
+    val summary: String? = null,
+    /** ID da última mensagem incluída no resumo (antes dela o histórico original é mantido). */
+    val summarizedThroughMessageId: Long? = null,
 )
 
 @Entity(
@@ -88,6 +92,9 @@ interface ChatDao {
     @Query("UPDATE conversations SET modelId = :modelId, mode = :mode WHERE id = :id")
     suspend fun setModel(id: Long, modelId: String, mode: String)
 
+    @Query("UPDATE conversations SET summary = :summary, summarizedThroughMessageId = :throughId WHERE id = :id")
+    suspend fun setSummary(id: Long, summary: String, throughId: Long)
+
     @Query("DELETE FROM conversations WHERE id = :id")
     suspend fun deleteConversation(id: Long)
 
@@ -130,7 +137,7 @@ interface ChatDao {
 
 @Database(
     entities = [ConversationEntity::class, MessageEntity::class, FolderEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -148,6 +155,14 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE `conversations` ADD COLUMN `folderId` INTEGER")
                 db.execSQL("ALTER TABLE `conversations` ADD COLUMN `modelId` TEXT")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_conversations_folderId` ON `conversations` (`folderId`)")
+            }
+        }
+
+        /** v2 → v3: resumo automático de conversa (auto-compact). Mantém o histórico existente. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE conversations ADD COLUMN summary TEXT")
+                db.execSQL("ALTER TABLE conversations ADD COLUMN summarizedThroughMessageId INTEGER")
             }
         }
     }

@@ -72,6 +72,10 @@ class ChatRepository(private val dao: ChatDao) {
 
     suspend fun deleteConversation(id: Long) = dao.deleteConversation(id)
 
+    /** Define o resumo de compactação da conversa (auto-compact). */
+    suspend fun setSummary(conversationId: Long, summary: String, throughMessageId: Long) =
+        dao.setSummary(conversationId, summary, throughMessageId)
+
     // ---------- Pastas ----------
 
     val folders: Flow<List<Folder>> = dao.observeFolders().map { list -> list.map { it.toDomain() } }
@@ -102,6 +106,8 @@ class ChatRepository(private val dao: ChatDao) {
         updatedAt = updatedAt,
         folderId = folderId,
         modelId = modelId,
+        summary = summary,
+        summarizedThroughMessageId = summarizedThroughMessageId,
     )
 
     private fun FolderEntity.toDomain() = Folder(id = id, name = name, instructions = instructions)

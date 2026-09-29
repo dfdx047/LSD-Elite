@@ -38,6 +38,10 @@ data class Conversation(
     val updatedAt: Long,
     val folderId: Long? = null,
     val modelId: String? = null,
+    /** Resumo da conversa para auto-compactação do histórico. */
+    val summary: String? = null,
+    /** ID da última mensagem incluída no resumo (antes dela o histórico original é mantido). */
+    val summarizedThroughMessageId: Long? = null,
 )
 
 /** Pasta de projeto (como os Projetos do Claude): conversas agrupadas + instruções em comum. */
