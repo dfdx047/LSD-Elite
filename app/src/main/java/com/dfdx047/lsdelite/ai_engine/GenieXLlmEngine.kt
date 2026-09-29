@@ -60,13 +60,7 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
             // Modo "pensar" (Qwen3) gera um raciocínio longo antes da resposta: mais contexto.
             // Modelos grandes (7B/8B, ~5 GB) com contexto menor: o cache da conversa na GPU
             // também ocupa RAM, e contexto demais é a causa mais comum de crash por memória.
-            val large = model.approxSizeBytes > 3_000L * 1024 * 1024
-            val ctx = when {
-                thinking && large -> 6144
-                thinking -> 8192
-                large -> 3072
-                else -> 4096
-            }
+            val ctx = ContextSize.forGguf(model, thinking)
             ModelConfig(nCtx = ctx, nGpuLayers = 999, enable_thinking = thinking)
         }
         val computeUnit = if (isQairt) ComputeUnitValue.NPU.value else ComputeUnitValue.GPU.value
