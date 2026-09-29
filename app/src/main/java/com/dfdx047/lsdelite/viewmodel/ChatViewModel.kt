@@ -98,7 +98,7 @@ class ChatViewModel(
     private val chat = container.chatRepository
     private val models = container.modelRepository
     private val generation = container.generation
-    private val llm = container.llmService
+    private val llm get() = container.llmService
 
     /** Pasta em que uma conversa NOVA vai ser criada (quando aberta de dentro de uma pasta). */
     private val folderIdArg: Long? = handle.get<Long>(ARG_FOLDER)?.takeIf { it >= 0 }

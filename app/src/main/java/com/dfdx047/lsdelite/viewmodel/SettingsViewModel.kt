@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.dfdx047.lsdelite.ai_engine.CrashFallbackManager
 import com.dfdx047.lsdelite.ai_engine.EngineFactory
 import com.dfdx047.lsdelite.ai_engine.HardwareGuard
 import com.dfdx047.lsdelite.data.repository.AppPreferences
@@ -71,9 +72,22 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Desativa o fallback CPU (usuário quer tentar novamente com GPU/NPU). */
     fun clearCpuFallback() = viewModelScope.launch {
+        // 1) Cancel any running generation before rebuilding
+        container.generation.stopChat(0L)
+
+        // 2) Clear the crash pending flag
+        CrashFallbackManager.clearPending(container.appContext)
+
+        // 3) Clear DataStore forced_cpu_backend
         prefsRepo.setForcedCpuBackend(false)
+
+        // 4) Disable EngineFactory CPU fallback
         EngineFactory.setCpuFallbackEnabled(false)
-        // Recarrega a informação de hardware para refletir a nova engine
+
+        // 5) Rebuild the LlmService so a new real engine is created
+        container.rebuildLlmService()
+
+        // 6) Refresh hardware state
         _hardware.value = _hardware.value.copy(
             cpuFallbackActive = false,
             llmBackend = container.llmService.engine.backendName,

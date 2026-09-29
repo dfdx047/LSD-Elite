@@ -49,8 +49,27 @@ class AppContainer(context: Context) {
     /** RAM total do aparelho em GB (para os avisos de "pode travar" nos modelos grandes). */
     val deviceRamGb: Int = DeviceMemory.totalGb(appContext)
 
-    val llmService by lazy { LlmService(appContext, EngineFactory.createLlm(appContext), modelRepository) }
-    val diffusionService by lazy { DiffusionService(EngineFactory.createDiffusion(appContext), modelRepository) }
+    @Volatile private var _llmService: LlmService? = null
+    val llmService: LlmService get() = _llmService ?: synchronized(this) { _llmService ?: LlmService(appContext, EngineFactory.createLlm(appContext), modelRepository).also { _llmService = it } }
+
+    @Volatile private var _diffusionService: DiffusionService? = null
+    val diffusionService: DiffusionService get() = _diffusionService ?: synchronized(this) { _diffusionService ?: DiffusionService(EngineFactory.createDiffusion(appContext), modelRepository).also { _diffusionService = it } }
+
+    suspend fun rebuildLlmService() {
+        val old: LlmService? = synchronized(this) { _llmService }
+        if (old != null) {
+            try { old.release() } catch (_: Exception) { }
+        }
+        synchronized(this) { _llmService = null }
+    }
+
+    suspend fun rebuildDiffusionService() {
+        val old: DiffusionService? = synchronized(this) { _diffusionService }
+        if (old != null) {
+            try { old.release() } catch (_: Exception) { }
+        }
+        synchronized(this) { _diffusionService = null }
+    }
 
     val generation = GenerationManager(
         context = appContext,

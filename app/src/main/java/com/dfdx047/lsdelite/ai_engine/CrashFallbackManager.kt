@@ -34,6 +34,9 @@ object CrashFallbackManager {
         }
     }
 
+    /** Alias mais curto para limpar a flag pendente (para uso no retry). */
+    suspend fun clearPending(context: Context) = clearPendingBackend(context)
+
     /** Verifica se há uma flag pendente de sessão anterior (sinal de crash). */
     suspend fun hasPendingBackendFlag(context: Context): Boolean = withContext(Dispatchers.IO) {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
