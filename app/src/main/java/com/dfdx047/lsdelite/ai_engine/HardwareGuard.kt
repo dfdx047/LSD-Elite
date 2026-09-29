@@ -1,6 +1,7 @@
 package com.dfdx047.lsdelite.ai_engine
 
 import android.os.Build
+import com.dfdx047.lsdelite.BuildConfig
 
 class UnsupportedHardwareException(soc: String) :
     IllegalStateException("SoC não suportado ($soc). O LSD Elite exige Snapdragon (NPU Hexagon + GPU Adreno); inferência em CPU é proibida.")
@@ -74,8 +75,11 @@ object HardwareGuard {
     }
 
     /** Modelo de código recomendado (o 3B só existe na edição Pessoal). */
-    fun recommendedCoderModelId(ramGb: Int): String =
+    fun recommendedCoderModelId(ramGb: Int): String = recommendedCoderModelId(ramGb, BuildConfig.COMMERCIAL_EDITION)
+
+    fun recommendedCoderModelId(ramGb: Int, commercialEdition: Boolean): String =
         if (chip.tier == ChipTier.TOP && ramGb >= 12) "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF"
+        else if (commercialEdition) "Qwen/Qwen3-4B-GGUF"
         else "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF"
 
     /** Aviso para chips ainda não validados (null quando já testado). */

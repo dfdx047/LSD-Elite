@@ -74,12 +74,15 @@ android {
             resValue("string", "app_name", "LSD Elite Pessoal")
             buildConfigField("boolean", "COMMERCIAL_EDITION", "false")
             buildConfigField("boolean", "QNN_ENABLED", "true")
+            buildConfigField("boolean", "IMAGES_ENABLED", "true")
         }
         create("store") {
             dimension = "edition"
             resValue("string", "app_name", "LSD Elite")
             buildConfigField("boolean", "COMMERCIAL_EDITION", "true")
             buildConfigField("boolean", "QNN_ENABLED", "true")
+            // TODO(store): set true when a sellable image model exists
+            buildConfigField("boolean", "IMAGES_ENABLED", "false")
         }
     }
 

@@ -168,8 +168,18 @@ object ModelCatalog {
     @Volatile
     private var remote: List<AiModel> = emptyList()
 
+    /**
+     * Filtra o catálogo removendo modelos não-comerciais quando [commercialEdition] é true.
+     * Função pura (sem dependência de BuildConfig) para teste unitário direto.
+     */
+    fun filterForEdition(list: List<AiModel>, commercialEdition: Boolean): List<AiModel> =
+        list.filter { !commercialEdition || it.commercialUse }
+
     @Volatile
-    private var merged: List<AiModel> = filterEdition(fullCatalog)
+    private var merged: List<AiModel> = filterForEdition(fullCatalog, BuildConfig.COMMERCIAL_EDITION)
+
+    /** Catálogo completo (sem filtro) para testes unitários. */
+    val fullCatalogForTest: List<AiModel> = fullCatalog
 
     /** Chamado uma vez no início do app, antes de qualquer tela, com o catálogo remoto em cache. */
     fun install(remoteModels: List<AiModel>) {
@@ -177,16 +187,13 @@ object ModelCatalog {
         val byId = remoteModels.associateBy { it.id }
         val replaced = fullCatalog.map { byId[it.id] ?: it }
         val extra = remoteModels.filter { r -> fullCatalog.none { it.id == r.id } }
-        merged = filterEdition(replaced + extra)
+        merged = filterForEdition(replaced + extra, BuildConfig.COMMERCIAL_EDITION)
     }
-
-    private fun filterEdition(list: List<AiModel>) =
-        list.filter { !BuildConfig.COMMERCIAL_EDITION || it.commercialUse }
 
     val all: List<AiModel> get() = merged
 
     /** A edição atual tem algum gerador de imagem? (A tela/atalho de Imagens some se não tiver.) */
-    val imagesAvailable: Boolean get() = all.any { it.kind == ModelKind.DIFFUSION } && BuildConfig.QNN_ENABLED
+    val imagesAvailable: Boolean get() = all.any { it.kind == ModelKind.DIFFUSION } && BuildConfig.QNN_ENABLED && BuildConfig.IMAGES_ENABLED
 
     /** Modelos de texto (chat + código), na ordem do seletor. */
     val textModels: List<AiModel> get() = all.filter { it.kind != ModelKind.DIFFUSION }

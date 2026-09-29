@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dfdx047.lsdelite.BuildConfig
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.model.Conversation
 import com.dfdx047.lsdelite.ui.components.ConfirmDialog
@@ -156,7 +157,7 @@ private fun MainContent(home: HomeViewModel, openRequest: OpenRequest?, onOpenRe
     LaunchedEffect(openRequest) {
         when (val request = openRequest) {
             is OpenRequest.OpenConversation -> nav.openTopLevel(Routes.chat(conversationId = request.id))
-            OpenRequest.OpenImages -> nav.openTopLevel(Routes.IMAGES)
+            OpenRequest.OpenImages -> if (BuildConfig.IMAGES_ENABLED) nav.openTopLevel(Routes.IMAGES)
             null -> return@LaunchedEffect
         }
         onOpenRequestHandled()
@@ -202,7 +203,7 @@ private fun MainContent(home: HomeViewModel, openRequest: OpenRequest?, onOpenRe
                 // Ao sair, reabre o chat na conversa usada no Live (ela pode ter nascido lá).
                 LiveScreen(onClose = { conversationId -> nav.openTopLevel(Routes.chat(conversationId, folderId)) })
             }
-            composable(Routes.IMAGES) {
+            if (BuildConfig.IMAGES_ENABLED) composable(Routes.IMAGES) {
                 ImageScreen(onOpenDrawer = { scope.launch { drawerState.open() } })
             }
             composable(Routes.SETTINGS) {
