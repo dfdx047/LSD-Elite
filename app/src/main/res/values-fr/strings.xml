@@ -170,8 +170,8 @@
     <string name="live_speaking">Parle… (touchez pour interrompre)</string>
     <string name="live_model_missing">Téléchargez %1$s dans le chat pour utiliser Live</string>
     <string name="live_lang_unavailable">Reconnaissance vocale indisponible pour cette langue. Allez dans Paramètres système → Langues et saisie → Reconnaissance vocale sur l&amp;apos;appareil, puis téléchargez la langue souhaitée.</string>
-    <string name="cpu_fallback_dialog_title">Avertissement CPU</string>
-    <string name="cpu_fallback_dialog_body">Le modèle demandé n&amp;apos;a pas pu être chargé. Il est possible que le CPU de votre appareil ne prenne pas en charge le format GGUF ou que le modèle dépasse la mémoire disponible. Réessayez avec un modèle plus léger.</string>
+    <string name="cpu_fallback_dialog_title">Mode CPU activé par sécurité</string>
+    <string name="cpu_fallback_dialog_body">La dernière fois que nous avons essayé de charger le modèle avec l\&amp;apos;accélération matérielle (NPU/GPU), une erreur inattendue est survenue. Pour éviter que cela ne se produise, nous sommes automatiquement passés en mode CPU (plus lent, mais stable).\n\nSi vous le souhaitez, vous pouvez réessayer l\&amp;apos;accélération matérielle. En cas de nouvel échec, le mode CPU sera réactivé automatiquement.</string>
     <string name="cpu_fallback_dialog_retry">Réessayer</string>
     <string name="licenses_title">Licences tierces</string>
     <string name="licenses_desc">Modèles d\&amp;apos;IA et bibliothèques utilisés par l\&amp;apos;appli</string>
