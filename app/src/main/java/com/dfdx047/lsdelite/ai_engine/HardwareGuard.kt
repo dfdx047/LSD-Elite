@@ -50,8 +50,12 @@ object HardwareGuard {
         Entry(listOf("SM8475"), ChipInfo("Snapdragon 8+ Gen 1", ChipTier.MID, 69, tested = false)),
         Entry(listOf("SM8450"), ChipInfo("Snapdragon 8 Gen 1", ChipTier.MID, 69, tested = false)),
         Entry(listOf("SM7675"), ChipInfo("Snapdragon 7+ Gen 3", ChipTier.MID, 73, tested = false)),
+        Entry(listOf("SM7750"), ChipInfo("Snapdragon 7 Gen 4", ChipTier.MID, 75, tested = false)),
+        Entry(listOf("SM7635"), ChipInfo("Snapdragon 7s Gen 3", ChipTier.MID, 73, tested = false)),
         Entry(listOf("SM7550"), ChipInfo("Snapdragon 7 Gen 3", ChipTier.MID, 73, tested = false)),
         Entry(listOf("SM7475"), ChipInfo("Snapdragon 7+ Gen 2", ChipTier.MID, 69, tested = false)),
+        Entry(listOf("SM7450"), ChipInfo("Snapdragon 7 Gen 1", ChipTier.MID, 68, tested = false)),
+        Entry(listOf("SM7435"), ChipInfo("Snapdragon 7s Gen 2", ChipTier.MID, 69, tested = false)),
     )
 
     val chip: ChipInfo = table.firstOrNull { e -> e.prefixes.any { socModel.startsWith(it, ignoreCase = true) } }?.info
