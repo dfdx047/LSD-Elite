@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -33,6 +35,7 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -159,7 +162,9 @@ fun ChatScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        items(state.messages.asReversed(), key = { it.id }) { msg ->
+                        val reversed = state.messages.asReversed()
+                        val compactedId = state.summarizedThroughId
+                        itemsIndexed(reversed, key = { _, msg -> msg.id }) { _, msg ->
                             val canEdit = msg.role == Role.USER && msg.id > 0 && !state.isGenerating
                             ChatBubble(
                                 msg,
@@ -172,6 +177,20 @@ fun ChatScreen(
                                     null
                                 },
                             )
+                            if (msg.id == compactedId) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    HorizontalDivider(modifier = Modifier.fillMaxWidth())
+                                    Text(
+                                        stringResource(R.string.chat_compacted_here),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -199,6 +218,16 @@ fun ChatScreen(
                         onDownload = { vm.downloadModel(state.model) },
                         onCancel = { vm.cancelDownload(state.model) },
                     )
+                }
+                if (state.compacting) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(
+                            stringResource(R.string.composing_chat),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 val isCoder = state.mode == ChatMode.CODER
                 val pending = attachment

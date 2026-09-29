@@ -178,4 +178,6 @@
     <string name="licenses_models">मॉडल:</string>
     <string name="licenses_libraries">लाइब्रेरी:</string>
     <string name="model_channel_latest">नया · हालिया संस्करण (कम परीक्षण किया गया)</string>
+    <string name="composing_chat">चैट का सारांश बनाया जा रहा है…</string>
+    <string name="chat_compacted_here">यहाँ तक चैट का सारांश बना</string>
 </resources>

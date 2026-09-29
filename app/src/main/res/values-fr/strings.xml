@@ -178,5 +178,7 @@
     <string name="licenses_models">Modèles :</string>
     <string name="licenses_libraries">Bibliothèques :</string>
     <string name="model_channel_latest">Nouveau · version récente (moins testée)</string>
+    <string name="composing_chat">Compression du chat…</string>
+    <string name="chat_compacted_here">Chat compressé jusqu\'ici</string>
 </resources>
 

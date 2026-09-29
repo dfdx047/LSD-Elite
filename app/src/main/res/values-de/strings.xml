@@ -176,4 +176,6 @@
     <string name="licenses_models">Modelle:</string>
     <string name="licenses_libraries">Bibliotheken:</string>
     <string name="model_channel_latest">Neu · aktuelle Version (weniger getestet)</string>
+    <string name="composing_chat">Chat wird komprimiert…</string>
+    <string name="chat_compacted_here">Chat hier komprimiert</string>
 </resources>

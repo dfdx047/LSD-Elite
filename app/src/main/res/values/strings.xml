@@ -185,4 +185,6 @@
     <string name="qnn_personal_only">Stable Diffusion e GenieX estão disponíveis apenas na versão Personal (sideload). Esses recursos exigem bibliotecas de runtime da Qualcomm AI que não podem ser redistribuídas pela Play Store.</string>
     <string name="qnn_not_available">Recursos QNN não disponíveis nesta versão</string>
     <string name="crash_fallback_cpu">Aceleração por hardware foi desativada devido a uma falha anterior. O app usará o modo CPU (mais lento, mas estável). Para reativar a aceleração por hardware, limpe os dados do app nas Configurações.</string>
+    <string name="composing_chat">Compactando conversa…</string>
+    <string name="chat_compacted_here">Conversa compactada até aqui</string>
 </resources>

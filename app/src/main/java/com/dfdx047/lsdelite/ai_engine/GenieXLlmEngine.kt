@@ -39,6 +39,7 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
     private var wrapper: LlmWrapper? = null
     private var loadedKey: String? = null
+    private var loadedCtx = 0
 
     override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean) {
         HardwareGuard.requireSnapdragon()
@@ -55,12 +56,14 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
         // QAIRT (NPU) é fixo em tempo de compilação do bundle: n_ctx/n_gpu_layers têm que ser 0.
         // GGUF (llama_cpp): offload total pra GPU Adreno — nunca CPU.
         val config = if (isQairt) {
+            loadedCtx = 0
             ModelConfig(nCtx = 0, nGpuLayers = 0, enable_thinking = thinking)
         } else {
             // Modo "pensar" (Qwen3) gera um raciocínio longo antes da resposta: mais contexto.
             // Modelos grandes (7B/8B, ~5 GB) com contexto menor: o cache da conversa na GPU
             // também ocupa RAM, e contexto demais é a causa mais comum de crash por memória.
             val ctx = ContextSize.forGguf(model, thinking)
+            loadedCtx = ctx
             ModelConfig(nCtx = ctx, nGpuLayers = 999, enable_thinking = thinking)
         }
         val computeUnit = if (isQairt) ComputeUnitValue.NPU.value else ComputeUnitValue.GPU.value
@@ -107,7 +110,10 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
         }
 
         val template = active.applyChatTemplate(messages.toTypedArray(), null, false).getOrThrow()
-        val config = GenerationConfig(maxTokens = 4096)
+        val promptTokens = template.formattedText.length / 3
+        val maxTokens = if (loadedCtx > 0) (loadedCtx - promptTokens - 32).coerceIn(256, 4096) else 4096
+        android.util.Log.d("AutoCompact", "prompt≈$promptTokens tokens, maxTokens=$maxTokens, nCtx=$loadedCtx")
+        val config = GenerationConfig(maxTokens = maxTokens)
 
         active.generateStreamFlow(template.formattedText, config).collect { streamResult ->
             when (streamResult) {
@@ -133,6 +139,7 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
         }
         wrapper = null
         loadedKey = null
+        loadedCtx = 0
     }
 
     private fun Role.toGenieXRole(): String = when (this) {

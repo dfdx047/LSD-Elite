@@ -178,4 +178,6 @@
     <string name="licenses_models">模型：</string>
     <string name="licenses_libraries">库：</string>
     <string name="model_channel_latest">最新 · 较新版本（测试较少）</string>
+    <string name="composing_chat">正在压缩聊天…</string>
+    <string name="chat_compacted_here">聊天已压缩至此</string>
 </resources>

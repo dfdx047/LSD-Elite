@@ -177,5 +177,7 @@
     <string name="licenses_models">Модели:</string>
     <string name="licenses_libraries">Библиотеки:</string>
     <string name="model_channel_latest">Новый · свежая версия (меньше протестирована)</string>
+    <string name="composing_chat">Сжатие чата…</string>
+    <string name="chat_compacted_here">Чат сжат до этого места</string>
 </resources>
 
