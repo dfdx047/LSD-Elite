@@ -1,30 +1,10 @@
-Causa raiz confirmada pela investigação anterior: PreferencesRepository.selectedLanguageTag guarda
-tags curtas sem região (ex: "pt", "en", "es"), porque LanguageUtils.SUPPORTED_TAGS assim as define.
-Quando essa tag curta é passada direto pro RecognizerIntent.EXTRA_LANGUAGE via
-Locale.forLanguageTag(tag).toLanguageTag(), o resultado continua sendo "pt" (sem região), o que o
-SpeechRecognizer do Android rejeita em muitos aparelhos, causando erro imediato ao ouvir.
+Encontrei um problema no app/src/main/res/values-fr/strings.xml: quando você me mostrou o grep de "cpu_fallback_dialog", o texto que apareceu foi "Avertissement CPU" / "Le modèle demandé n'a pas pu être chargé... CPU ne prenne pas en charge le format GGUF...", mas o texto correto que eu pedi para esse arquivo era "Mode CPU activé par sécurité" / o texto sobre carregar o modelo com aceleração de hardware (NPU/GPU).
 
-CORREÇÃO:
-1. Em LiveVoice.kt, crie uma função helper (pode ser top-level no arquivo ou num objeto pequeno)
-   que resolve uma tag curta de idioma para uma tag completa com região, com esta lógica:
-   a. Se Locale.getDefault().language for igual ao idioma da tag curta, use Locale.getDefault()
-      inteiro (mantém a região real do aparelho quando o idioma bate).
-   b. Senão, use uma tabela de região padrão por idioma:
-      "pt" -> "pt-PT", "en" -> "en-US", "es" -> "es-ES", "fr" -> "fr-FR", "de" -> "de-DE",
-      "it" -> "it-IT", "ru" -> "ru-RU", "ja" -> "ja-JP", "zh" -> "zh-CN", "hi" -> "hi-IN"
-   c. Se a tag já vier com região (ex: já contém "-"), use ela direto sem modificar.
-2. Use essa função tanto na propriedade `locale` de LiveSpeaker quanto na de LiveListener, no lugar
-   da chamada direta a Locale.forLanguageTag(tag).
-3. Mantenha o fallback existente para Locale.getDefault() quando languageTag for null ou a resolução
-   falhar - isso já está certo, não mude.
-4. Recompile os dois flavors:
-   ./gradlew assembleStoreDebug
-   ./gradlew assemblePersonalDebug
-   Os dois precisam compilar sem erro.
-5. Ao final: git add -A && git commit (mensagem descrevendo o fix da regressão).
+Isso sugere que existem DUAS entradas com os mesmos nomes (cpu_fallback_dialog_title, cpu_fallback_dialog_body, cpu_fallback_dialog_retry) no arquivo values-fr/strings.xml — uma correta (a que eu pedi) e uma antiga/errada de outra tarefa.
 
-REGRAS DO PROJETO (sempre válidas):
-- Escreva cada arquivo inteiro de uma vez com write_to_file, nunca edições incrementais repetidas.
-- Use bash (não fish) para todos os comandos.
-- Se travar tentando a mesma correção mais de duas vezes sem sucesso, PARE e me mostre a evidência
-  real em vez de continuar sozinho.
+Faça isto:
+
+Rode: grep -n 'cpu_fallback_dialog' app/src/main/res/values-fr/strings.xml
+e me mostre TODAS as linhas encontradas (número da linha + conteúdo completo), sem resumir.
+Se houver duplicidade (mais de 1 ocorrência de cada nome), me diga exatamente quantas linhas de cada string existem e em quais números de linha.
+NÃO apague nada ainda. Só me mostre o resultado do grep -n completo.

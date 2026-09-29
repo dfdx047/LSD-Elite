@@ -44,7 +44,7 @@ object HardwareGuard {
         // Variante do 8 Elite para portáteis (ex.: AYN Odin 3 reporta "CQ8725S").
         Entry(listOf("CQ8725", "QCS8725", "QCM8725"), ChipInfo("Snapdragon 8 Elite (variante para portáteis)", ChipTier.TOP, 79, tested = false)),
         Entry(listOf("SM8735"), ChipInfo("Snapdragon 8s Gen 4", ChipTier.HIGH, 79, tested = false)),
-        Entry(listOf("SM8650"), ChipInfo("Snapdragon 8 Gen 3", ChipTier.HIGH, 75, tested = false)),
+        Entry(listOf("SM8650"), ChipInfo("Snapdragon 8 Gen 3", ChipTier.HIGH, 75, tested = true)),
         Entry(listOf("SM8635"), ChipInfo("Snapdragon 8s Gen 3", ChipTier.HIGH, 75, tested = false)),
         Entry(listOf("SM8550"), ChipInfo("Snapdragon 8 Gen 2", ChipTier.HIGH, 73, tested = false)),
         Entry(listOf("SM8475"), ChipInfo("Snapdragon 8+ Gen 1", ChipTier.MID, 69, tested = false)),
