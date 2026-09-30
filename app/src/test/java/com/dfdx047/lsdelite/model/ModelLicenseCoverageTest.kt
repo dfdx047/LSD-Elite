@@ -42,6 +42,43 @@ class ModelLicenseCoverageTest {
     }
 
     @Test
+    fun `licenseUrl starts with https and contains no TODO`() {
+        val violations = mutableListOf<String>()
+        for ((modelId, info) in ModelLicenseInfo.entries) {
+            val url = info.licenseUrl
+            if (url == null) {
+                violations.add("$modelId: licenseUrl is null")
+            } else {
+                if (!url.startsWith("https://")) {
+                    violations.add("$modelId: licenseUrl does not start with https:// — $url")
+                }
+                if (url.contains("TODO", ignoreCase = true)) {
+                    violations.add("$modelId: licenseUrl contains TODO — $url")
+                }
+            }
+        }
+        Assert.assertTrue(
+            "License/attribution violations:\n" + violations.joinToString("\n"),
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `attribution is not a URL`() {
+        val violations = mutableListOf<String>()
+        for ((modelId, info) in ModelLicenseInfo.entries) {
+            val attr = info.attribution ?: continue
+            if (attr.startsWith("http")) {
+                violations.add("$modelId: attribution looks like a URL — $attr")
+            }
+        }
+        Assert.assertTrue(
+            "Attribution-as-URL violations:\n" + violations.joinToString("\n"),
+            violations.isEmpty(),
+        )
+    }
+
+    @Test
     fun `non-commercial models are correctly flagged`() {
         val nonCommercial = ModelCatalog.fullCatalogForTest.filterNot { it.commercialUse }
         for (model in nonCommercial) {

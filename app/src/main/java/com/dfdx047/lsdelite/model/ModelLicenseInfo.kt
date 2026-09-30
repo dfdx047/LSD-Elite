@@ -45,7 +45,7 @@ data class ModelLicenseInfo(
             "stable_diffusion_v2_1-w8a16-8elite" to ModelLicenseInfo(
                 licenseName = "CreativeML Open RAIL++-M + Qualcomm AI Hub terms",
                 licenseUrl = "https://huggingface.co/stabilityai/stable-diffusion-2-1",
-                attribution = "TODO(copyright): confirm — Stability AI; binários: TODO(copyright): confirm Qualcomm copyright",
+                attribution = "Stability AI; QNN binaries: Qualcomm",
             ),
         )
 

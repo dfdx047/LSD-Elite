@@ -127,14 +127,19 @@ fun LicensesScreen(onBack: () -> Unit, onOpenUrl: ((String) -> Unit)? = null) {
                         model = model,
                         info = info,
                         onOpenUrl = { url ->
-                            (onOpenUrl ?: { externalUrl ->
+                            val handler: (String) -> Unit = onOpenUrl ?: fun(url: String) {
+                                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                                    Log.w("Licenses", "Not a URL: $url")
+                                    return
+                                }
                                 try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl))
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                                     context.startActivity(intent)
                                 } catch (e: Exception) {
-                                    Log.w("Licenses", "Failed to open URL: $externalUrl", e)
+                                    Log.w("Licenses", "Failed to open URL: $url", e)
                                 }
-                            })(url)
+                            }
+                            handler(url)
                         },
                     )
                 }
@@ -273,7 +278,10 @@ private fun LicenseModelCard(
                     style = MaterialTheme.typography.bodySmall,
                     textDecoration = TextDecoration.Underline,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onOpenUrl(attr) },
+                    modifier = Modifier.clickable {
+                        info?.licenseUrl?.let { onOpenUrl(it) }
+                            ?: Log.w("Licenses", "No license URL for attribution: $attr")
+                    },
                 )
             }
 
