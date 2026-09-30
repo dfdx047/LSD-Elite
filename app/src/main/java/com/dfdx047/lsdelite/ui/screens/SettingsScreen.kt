@@ -97,12 +97,11 @@ private val THIRD_PARTY = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses: () -> Unit) {
     val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory)
     val prefs by vm.preferences.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var editName by remember { mutableStateOf(false) }
-    var showLicenses by remember { mutableStateOf(false) }
     var showCpuFallbackDialog by remember { mutableStateOf(false) }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -298,7 +297,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                 headlineContent = { Text(stringResource(R.string.licenses_title)) },
                 supportingContent = { Text(stringResource(R.string.licenses_desc)) },
                 leadingContent = { Icon(Icons.Rounded.Gavel, null) },
-                modifier = Modifier.clickable { showLicenses = true },
+                modifier = Modifier.clickable { onOpenLicenses() },
             )
         }
         item {
@@ -307,26 +306,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                 supportingContent = { Text(stringResource(R.string.manifesto_body), modifier = Modifier.padding(top = 8.dp)) },
             )
         }
-    }
-
-    if (showLicenses) {
-        AlertDialog(
-            onDismissRequest = { showLicenses = false },
-            title = { Text(stringResource(R.string.licenses_title)) },
-            text = {
-                Text(
-                    buildString {
-                        append(stringResource(R.string.licenses_models)).append("\n")
-                        ModelCatalog.all.forEach { append("• ").append(it.shortName).append(" — ").append(it.license).append("\n") }
-                        append("\n").append(stringResource(R.string.licenses_libraries)).append("\n")
-                        THIRD_PARTY.forEach { append("• ").append(it).append("\n") }
-                    },
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            },
-            confirmButton = { TextButton(onClick = { showLicenses = false }) { Text(stringResource(R.string.action_close)) } },
-        )
     }
 
     if (showCpuFallbackDialog) {

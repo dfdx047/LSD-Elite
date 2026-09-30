@@ -38,6 +38,7 @@ import com.dfdx047.lsdelite.ui.components.TextInputDialog
 import com.dfdx047.lsdelite.ui.screens.ChatScreen
 import com.dfdx047.lsdelite.ui.screens.FolderScreen
 import com.dfdx047.lsdelite.ui.screens.ImageScreen
+import com.dfdx047.lsdelite.ui.screens.LicensesScreen
 import com.dfdx047.lsdelite.ui.screens.LiveScreen
 import com.dfdx047.lsdelite.ui.screens.ModelsScreen
 import com.dfdx047.lsdelite.ui.screens.OnboardingScreen
@@ -56,6 +57,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val MODELS = "models"
     const val FOLDER = "folder/{folderId}"
+    const val LICENSES = "licenses"
 
     fun chat(conversationId: Long? = null, folderId: Long? = null) =
         "chat?${ChatViewModel.ARG_CONVERSATION}=${conversationId ?: -1}&${ChatViewModel.ARG_FOLDER}=${folderId ?: -1}"
@@ -210,10 +212,16 @@ private fun MainContent(home: HomeViewModel, openRequest: OpenRequest?, onOpenRe
                 SettingsScreen(
                     onBack = { nav.popBackStack() },
                     onOpenModels = { nav.navigate(Routes.MODELS) },
+                    onOpenLicenses = { nav.navigate(Routes.LICENSES) },
                 )
             }
             composable(Routes.MODELS) {
                 ModelsScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.LICENSES) {
+                LicensesScreen(
+                    onBack = { nav.popBackStack() },
+                )
             }
             composable(Routes.FOLDER, arguments = listOf(navArgument("folderId") { type = NavType.LongType })) { backStack ->
                 val folderId = backStack.arguments?.getLong("folderId") ?: -1L

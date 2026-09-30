@@ -93,7 +93,7 @@
     <string name="conversation_title">शीर्षक</string>
     <string name="conversation_move">फ़ोल्डर में ले जाएं</string>
     <string name="conversation_delete_title">बातचीत हटाएं?</string>
-    <string name="conversation_delete_body">\"%1$s\" और इसका पूरा इतिहास मिटा दिया जाएगा।</string>
+    <string name="conversation_delete_body">"%1$s" और इसका पूरा इतिहास मिटा दिया जाएगा।</string>
     <string name="folder_new">नया फ़ोल्डर</string>
     <string name="folder_edit">फ़ोल्डर संपादित करें</string>
     <string name="folder_name">नाम</string>
@@ -149,7 +149,7 @@
     <string name="model_ram_warning">%1$d GB RAM की सलाह दी जाती है (आपका डिवाइस: %2$d GB) — एप बंद हो सकता है</string>
     <string name="image_advanced">उन्नत (निदान)</string>
     <string name="image_advanced_desc">यदि तस्वीरें विकृत या रंग अति-संतृप्त निकलती हैं, तो ये संयोजन आज़माएं।</string>
-    <string name="image_vprediction">मॉडल \"v\" की भविष्यवाणी करता है (v-prediction)</string>
+    <string name="image_vprediction">मॉडल "v" की भविष्यवाणी करता है (v-prediction)</string>
     <string name="image_vae_scaling">VAE से पहले लैटेंट को 0.18215 से विभाजित करें</string>
     <string name="model_recommended">★ आपके डिवाइस के लिए अनुशंसित</string>
     <string name="hw_tested">LSD Elite में परीक्षण किया गया चिप</string>
@@ -177,6 +177,19 @@
     <string name="licenses_desc">एप द्वारा उपयोग किए गए AI मॉडल और लाइब्रेरी</string>
     <string name="licenses_models">मॉडल:</string>
     <string name="licenses_libraries">लाइब्रेरी:</string>
+    <string name="licenses_ai_models_section">AI Models</string>
+    <string name="licenses_software_section">Software Components</string>
+    <string name="licenses_non_commercial_section">Non-Commercial Use Notice</string>
+    <string name="licenses_non_commercial_title">Non-commercial licenses detected</string>
+    <string name="licenses_non_commercial_note">These models are licensed for research and evaluation only. Commercial use requires a separate license from the respective rights holders.</string>
+    <string name="licenses_commercial_use_yes">Commercial use: Allowed</string>
+    <string name="licenses_commercial_use_no">Commercial use: Not allowed (research/evaluation only)</string>
+    <string name="licenses_open_license">Open license page</string>
+    <string name="licenses_view_full_text">View full license text</string>
+    <string name="licenses_project_page">Project page</string>
+    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
+    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
+    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="model_channel_latest">नया · हालिया संस्करण (कम परीक्षण किया गया)</string>
     <string name="composing_chat">चैट का सारांश बनाया जा रहा है…</string>
     <string name="chat_compacted_here">यहाँ तक चैट का सारांश बना</string>
