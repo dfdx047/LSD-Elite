@@ -54,6 +54,16 @@
     <string name="model_error">त्रुटि: %1$s</string>
     <string name="mic_permission_denied">माइक्रोफोन अनुमति अस्वीकृत</string>
     <string name="speech_unavailable">वॉयस रिकग्निशन उपलब्ध नहीं</string>
+    <string name="speech_error_audio">ऑडियो कैप्चर त्रुटि</string>
+    <string name="speech_error_network">नेटवर्क त्रुटि</string>
+    <string name="speech_error_network_timeout">नेटवर्क अनुरोध समय समाप्त</string>
+    <string name="speech_error_busy">वॉयस रिकग्निशन व्यस्त है</string>
+    <string name="speech_error_server">सर्वर त्रुटि</string>
+    <string name="speech_error_speech_timeout">कोई बातचत नहीं मिली — फिर से कोशिश करें</string>
+    <string name="speech_error_too_many_requests">बहुत अधिक अनुरोध, बाद में पुनः प्रयास करें</string>
+    <string name="speech_error_client">क्लाइंट त्रुटि</string>
+    <string name="speech_error_no_match">कोई बातचत नहीं पहचानी गई — फिर से कोशिश करें</string>
+    <string name="speech_error_unknown">वॉयस रिकग्निशन त्रुटि</string>
     <string name="attachment_document">दस्तावेज़</string>
     <string name="attachment_video">वीडियो</string>
     <string name="error_generic">कुछ गलत हो गया: %1$s</string>

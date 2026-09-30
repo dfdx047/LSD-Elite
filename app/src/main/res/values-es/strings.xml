@@ -54,6 +54,16 @@
     <string name="model_error">Error: %1$s</string>
     <string name="mic_permission_denied">Permiso de micrófono denegado</string>
     <string name="speech_unavailable">Reconocimiento de voz no disponible</string>
+    <string name="speech_error_audio">Error de captura de audio</string>
+    <string name="speech_error_network">Error de red</string>
+    <string name="speech_error_network_timeout">Tiempo de espera de la solicitud de red agotado</string>
+    <string name="speech_error_busy">El reconocedor de voz está ocupado</string>
+    <string name="speech_error_server">Error del servidor</string>
+    <string name="speech_error_speech_timeout">No se detectó voz — inténtalo de nuevo</string>
+    <string name="speech_error_too_many_requests">Demasiadas solicitudes, inténtalo más tarde</string>
+    <string name="speech_error_client">Error del cliente</string>
+    <string name="speech_error_no_match">No se reconoció voz — inténtalo de nuevo</string>
+    <string name="speech_error_unknown">Error de reconocimiento de voz</string>
     <string name="attachment_document">Documento</string>
     <string name="attachment_video">Vídeo</string>
     <string name="error_generic">Algo salió mal: %1$s</string>

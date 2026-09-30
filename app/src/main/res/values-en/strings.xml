@@ -52,6 +52,16 @@
     <string name="model_error">Error: %1$s</string>
     <string name="mic_permission_denied">Microphone permission denied</string>
     <string name="speech_unavailable">Speech recognition unavailable</string>
+    <string name="speech_error_audio">Audio capture error</string>
+    <string name="speech_error_network">Network error</string>
+    <string name="speech_error_network_timeout">Network request timed out</string>
+    <string name="speech_error_busy">Speech recognizer is busy</string>
+    <string name="speech_error_server">Server error</string>
+    <string name="speech_error_speech_timeout">No speech detected — try again</string>
+    <string name="speech_error_too_many_requests">Too many requests, try again later</string>
+    <string name="speech_error_client">Client error</string>
+    <string name="speech_error_no_match">No speech recognised — try again</string>
+    <string name="speech_error_unknown">Speech recognition error</string>
     <string name="attachment_document">Document</string>
     <string name="attachment_video">Video</string>
     <string name="error_generic">Something went wrong: %1$s</string>

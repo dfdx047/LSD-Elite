@@ -54,6 +54,16 @@
     <string name="model_error">Ошибка: %1$s</string>
     <string name="mic_permission_denied">Разрешение на микрофон отклонено</string>
     <string name="speech_unavailable">Распознавание речи недоступно</string>
+    <string name="speech_error_audio">Ошибка захвата аудио</string>
+    <string name="speech_error_network">Ошибка сети</string>
+    <string name="speech_error_network_timeout">Таймаут сетевого запроса</string>
+    <string name="speech_error_busy">Распознаватель речи занят</string>
+    <string name="speech_error_server">Ошибка сервера</string>
+    <string name="speech_error_speech_timeout">Речь не обнаружена — повторите попытку</string>
+    <string name="speech_error_too_many_requests">Слишком много запросов, повторите попытку позже</string>
+    <string name="speech_error_client">Ошибка клиента</string>
+    <string name="speech_error_no_match">Речь не распознана — повторите попытку</string>
+    <string name="speech_error_unknown">Ошибка распознавания речи</string>
     <string name="attachment_document">Документ</string>
     <string name="attachment_video">Видео</string>
     <string name="error_generic">Что-то пошло не так: %1$s</string>

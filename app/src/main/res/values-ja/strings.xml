@@ -54,6 +54,16 @@
     <string name="model_error">エラー: %1$s</string>
     <string name="mic_permission_denied">マイク権限が拒否されました</string>
     <string name="speech_unavailable">音声認識を利用できません</string>
+    <string name="speech_error_audio">オーディオキャプチャエラー</string>
+    <string name="speech_error_network">ネットワークエラー</string>
+    <string name="speech_error_network_timeout">ネットワークリクエストがタイムアウトしました</string>
+    <string name="speech_error_busy">音声認識エンジンがビジーです</string>
+    <string name="speech_error_server">サーバーエラー</string>
+    <string name="speech_error_speech_timeout">音声が見つかりませんでした — 再試行してください</string>
+    <string name="speech_error_too_many_requests">リクエストが多すぎます。後でもう一度お試しください</string>
+    <string name="speech_error_client">クライアントエラー</string>
+    <string name="speech_error_no_match">音声が認識されませんでした — 再試行してください</string>
+    <string name="speech_error_unknown">音声認識エラー</string>
     <string name="attachment_document">ドキュメント</string>
     <string name="attachment_video">動画</string>
     <string name="error_generic">エラーが発生しました: %1$s</string>

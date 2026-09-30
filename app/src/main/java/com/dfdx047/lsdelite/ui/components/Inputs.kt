@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -29,6 +30,50 @@ import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.model.Attachment
 import java.util.Locale
 
+/** Mapeamento puro errorCode -> nome do recurso (para teste unitário). */
+fun speechErrorResName(errorCode: Int): String =
+    when (errorCode) {
+        SpeechRecognizer.ERROR_AUDIO -> "speech_error_audio"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "mic_permission_denied"
+        SpeechRecognizer.ERROR_NETWORK -> "speech_error_network"
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "speech_error_network_timeout"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "speech_error_busy"
+        SpeechRecognizer.ERROR_SERVER -> "speech_error_server"
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "speech_error_speech_timeout"
+        SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "speech_error_too_many_requests"
+        SpeechRecognizer.ERROR_CLIENT -> "speech_error_client"
+        SpeechRecognizer.ERROR_NO_MATCH -> "speech_error_no_match"
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "live_lang_unavailable"
+        else -> "speech_error_unknown"
+    }
+
+/** Mapeamento errorCode -> @StringRes Int (produção). */
+fun speechErrorResId(errorCode: Int): Int =
+    when (errorCode) {
+        SpeechRecognizer.ERROR_AUDIO -> R.string.speech_error_audio
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.mic_permission_denied
+        SpeechRecognizer.ERROR_NETWORK -> R.string.speech_error_network
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> R.string.speech_error_network_timeout
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> R.string.speech_error_busy
+        SpeechRecognizer.ERROR_SERVER -> R.string.speech_error_server
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.speech_error_speech_timeout
+        SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> R.string.speech_error_too_many_requests
+        SpeechRecognizer.ERROR_CLIENT -> R.string.speech_error_client
+        SpeechRecognizer.ERROR_NO_MATCH -> R.string.speech_error_no_match
+        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> R.string.live_lang_unavailable
+        else -> R.string.speech_error_unknown
+    }
+
+/** Resultado de um erro de ditatação que a UI pode observar para exibir guidance. */
+sealed class DictationError {
+    /** Erro de idioma: mostra diálogo com instrução de baixar o pacote offline nas configurações. */
+    data class LanguagePackMissing(val resId: Int) : DictationError()
+    /** Outro erro: Toast curto basta. */
+    data class Brief(val resId: Int) : DictationError()
+}
+
 /**
  * Voz para texto em tempo real com a API nativa [SpeechRecognizer].
  * Em Android 13+ prefere o reconhecedor on-device (offline), coerente com a proposta do app.
@@ -36,6 +81,10 @@ import java.util.Locale
 @Stable
 class SpeechController(private val context: Context) : RecognitionListener {
     var isListening by mutableStateOf(false)
+        private set
+
+    /** Estado de erro observável pela UI (ex.: diálogo de "baixe o pacote de idioma"). */
+    var dictationError by mutableStateOf<DictationError?>(null)
         private set
 
     internal var onText: (String) -> Unit = {}
@@ -53,6 +102,8 @@ class SpeechController(private val context: Context) : RecognitionListener {
 
     fun start(currentText: String) {
         val r = recognizer ?: run {
+            // Sem suporte a reconhecimento de voz no dispositivo: exibe guidance.
+            dictationError = DictationError.Brief(R.string.speech_unavailable)
             Toast.makeText(context, R.string.speech_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
@@ -88,6 +139,18 @@ class SpeechController(private val context: Context) : RecognitionListener {
     }
     override fun onError(error: Int) {
         isListening = false
+        val resId = speechErrorResId(error)
+        when (error) {
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
+                // Idioma não suportado ou pacote offline ausente: mostra diálogo com orientação.
+                dictationError = DictationError.LanguagePackMissing(resId)
+            }
+            else -> {
+                // Outros erros: Toast curto e não alarmante.
+                Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     override fun onEndOfSpeech() {
         isListening = false

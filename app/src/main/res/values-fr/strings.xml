@@ -54,6 +54,16 @@
     <string name="model_error">Erreur : %1$s</string>
     <string name="mic_permission_denied">Autorisation du micro refusée</string>
     <string name="speech_unavailable">Reconnaissance vocale indisponible</string>
+    <string name="speech_error_audio">Erreur de capture audio</string>
+    <string name="speech_error_network">Erreur réseau</string>
+    <string name="speech_error_network_timeout">Délai d\'attente de la requête réseau expiré</string>
+    <string name="speech_error_busy">Le reconocisseur vocal est occupé</string>
+    <string name="speech_error_server">Erreur serveur</string>
+    <string name="speech_error_speech_timeout">Aucune parole détectée — réessayez</string>
+    <string name="speech_error_too_many_requests">Trop de demandes, réessayez plus tard</string>
+    <string name="speech_error_client">Erreur client</string>
+    <string name="speech_error_no_match">Aucune parole reconnue — réessayez</string>
+    <string name="speech_error_unknown">Erreur de reconnaissance vocale</string>
     <string name="attachment_document">Document</string>
     <string name="attachment_video">Vidéo</string>
     <string name="error_generic">Quelque chose a mal tourné : %1$s</string>
@@ -189,9 +199,6 @@
     <string name="licenses_project_page">Page du projet</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
     <string name="licenses_asset_read_error">Erreur lors de la lecture du fichier de licence : %s (fichier absent ou corrompu)</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="model_channel_latest">Nouveau · version récente (moins testée)</string>
     <string name="composing_chat">Compression du chat…</string>
     <string name="chat_compacted_here">Chat compressé jusqu\'ici</string>
