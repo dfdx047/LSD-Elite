@@ -13,33 +13,33 @@ data class ModelLicenseInfo(
             "Qwen/Qwen3-8B-GGUF" to ModelLicenseInfo(
                 licenseName = "Apache License 2.0",
                 licenseUrl = "https://opensource.org/licenses/Apache-2.0",
-                attribution = "TODO(copyright): confirm — Qwen Team (Apache-2.0)",
+                attribution = "Qwen Team, Alibaba Cloud",
             ),
             "Qwen/Qwen3-4B-GGUF" to ModelLicenseInfo(
                 licenseName = "Apache License 2.0",
                 licenseUrl = "https://opensource.org/licenses/Apache-2.0",
-                attribution = "TODO(copyright): confirm — Qwen Team (Apache-2.0)",
+                attribution = "Qwen Team, Alibaba Cloud",
             ),
             "Qwen/Qwen2.5-7B-Instruct-GGUF" to ModelLicenseInfo(
                 licenseName = "Apache License 2.0",
                 licenseUrl = "https://opensource.org/licenses/Apache-2.0",
-                attribution = "TODO(copyright): confirm — Qwen Team (Apache-2.0)",
+                attribution = "Qwen Team, Alibaba Cloud",
             ),
             "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF" to ModelLicenseInfo(
                 licenseName = "Apache License 2.0",
                 licenseUrl = "https://opensource.org/licenses/Apache-2.0",
-                attribution = "TODO(copyright): confirm — Qwen Team (Apache-2.0)",
+                attribution = "Qwen Team, Alibaba Cloud",
             ),
             // ---------- Chat / Coder (non-commercial / Qwen Research) ----------
             "Qwen/Qwen2.5-3B-Instruct-GGUF" to ModelLicenseInfo(
                 licenseName = "Qwen Research License (personal edition only)",
                 licenseUrl = "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE",
-                attribution = "TODO(copyright): confirm — Qwen Team",
+                attribution = "Qwen Team, Alibaba Cloud",
             ),
             "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF" to ModelLicenseInfo(
                 licenseName = "Qwen Research License (personal edition only)",
                 licenseUrl = "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE",
-                attribution = "TODO(copyright): confirm — Qwen Team",
+                attribution = "Qwen Team, Alibaba Cloud",
             ),
             // ---------- Diffusion (non-commercial) ----------
             "stable_diffusion_v2_1-w8a16-8elite" to ModelLicenseInfo(

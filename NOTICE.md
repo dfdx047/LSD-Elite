@@ -9,33 +9,33 @@ The complete license texts and attributions for these components are provided be
 
 ### Qwen3 8B (GGUF)
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) in model card
+- **Copyright:** Qwen Team, Alibaba Cloud
 - **Project:** https://huggingface.co/Qwen/Qwen3-8B
 
 ### Qwen3 4B (GGUF)
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) in model card
+- **Copyright:** Qwen Team, Alibaba Cloud
 - **Project:** https://huggingface.co/Qwen/Qwen3-4B
 
 ### Qwen2.5 7B Instruct (GGUF)
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) in model card
+- **Copyright:** Qwen Team, Alibaba Cloud
 - **Project:** https://huggingface.co/Qwen/Qwen2.5-7B-Instruct
 
 ### Qwen2.5 Coder 7B Instruct (GGUF)
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) in model card
+- **Copyright:** Qwen Team, Alibaba Cloud
 - **Project:** https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct
 
 ### Qwen2.5 3B Instruct (GGUF) — Personal edition only
 - **License:** Qwen Research License (personal edition only)
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) in model card
+- **Copyright:** Qwen Team, Alibaba Cloud
 - **Project:** https://huggingface.co/Qwen/Qwen2.5-3B-Instruct
 - **Note:** Not distributed in the Store edition. Personal use only.
 
 ### Qwen2.5 Coder 3B Instruct (GGUF) — Personal edition only
 - **License:** Qwen Research License (personal edition only)
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) in model card
+- **Copyright:** Qwen Team, Alibaba Cloud
 - **Project:** https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct
 - **Note:** Not distributed in the Store edition. Personal use only.
 
@@ -50,39 +50,40 @@ The complete license texts and attributions for these components are provided be
 ## Software Components
 
 ### GenieX SDK (Qualcomm AI Hub)
-- **License:** BSD 3-Clause License
-- **Copyright:** TODO(copyright): confirm copyright holder(s) — Qualcomm AI Hub SDK
-- **Project:** https://github.com/Qualcomm/ai-edge-samples
+- **License:** BSD 3-Clause License AND Qualcomm Terms of Use (https://www.qualcomm.com/site/terms-of-use)
+- **Copyright:** Copyright (c) 2024-2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
+- **Project:** https://github.com/Qualcomm/GenieX
 - **Note:** Redistributed with the Qualcomm AI Hub SDK under its own terms.
+- **NOTE:** The 0.3.5 POM still says Apache-2.0; the project repo/Maven Central state BSD-3-Clause + Terms of Use.
 
-### llama.cpp / ggml (via GenieX)
+### ggml (bundled in GenieX)
 - **License:** MIT License
-- **Copyright:** TODO(copyright): confirm — The ggml authors (verify in AAR NOTICE/LICENSE)
-- **Project:** https://github.com/ggerganov/llama.cpp
+- **Copyright:** Copyright (c) 2023-2024 The ggml authors
+- **Project:** https://github.com/ggml-org/llama.cpp
 
 ### Qualcomm QNN / QAIRT runtime libraries
 - **License:** Qualcomm proprietary license (redistributed with SDK)
-- **Copyright:** TODO(copyright): confirm copyright holder(s) — Qualcomm Technologies, Inc.
+- **Copyright:** Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
 - **Note:** Bundled in the GenieX AAR; redistributed with the SDK under its own terms.
 
 ### AndroidX / Jetpack Compose / Room / DataStore / Navigation
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) and year range from POM
+- **Copyright:** The Android Open Source Project
 - **Project:** https://developer.android.com/jetpack/androidx
 
 ### Kotlin + kotlinx.coroutines
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm — JetBrains Organization (verify year range in POM)
+- **Copyright:** JetBrains s.r.o. and contributors
 - **Project:** https://kotlinlang.org
 
 ### OkHttp
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) and year from POM
+- **Copyright:** Square, Inc.
 - **Project:** https://square.github.io/okhttp/
 
 ### Coil (coil-compose, coil-video)
 - **License:** Apache License 2.0
-- **Copyright:** TODO(copyright): confirm exact copyright holder(s) and year range from POM
+- **Copyright:** Coil contributors
 - **Project:** https://github.com/coil-kt/coil
 
 ### CLIP tokenizer vocabulary (BPE)

@@ -189,6 +189,7 @@
     <string name="licenses_open_license">Página da licença</string>
     <string name="licenses_view_full_text">Ver texto completo da licença</string>
     <string name="licenses_project_page">Página do projeto</string>
+    <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
     <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
     <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
     <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>

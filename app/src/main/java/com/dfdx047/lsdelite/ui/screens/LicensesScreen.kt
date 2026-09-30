@@ -51,6 +51,9 @@ import com.dfdx047.lsdelite.model.AiModel
 import com.dfdx047.lsdelite.model.ModelCatalog
 import com.dfdx047.lsdelite.model.ModelLicenseInfo
 
+// Qualcomm Terms of Use link — shown for the GenieX SDK row.
+private const val QUALCOMM_TERMS_URL = "https://www.qualcomm.com/site/terms-of-use"
+
 // ─── Software components for the "Software components" section ───
 
 data class ComponentInfo(
@@ -58,11 +61,12 @@ data class ComponentInfo(
     val license: String,
     val projectUrl: String?,
     val assetFileName: String? = null,
+    val extraLinks: List<String> = emptyList(),
 )
 
 private val SOFTWARE_COMPONENTS: List<ComponentInfo> = listOf(
-    ComponentInfo("GenieX SDK (Qualcomm AI Hub)", "BSD 3-Clause License", "https://github.com/Qualcomm/ai-edge-samples", "bsd-3-clause.txt"),
-    ComponentInfo("llama.cpp / ggml (via GenieX)", "MIT License", "https://github.com/ggerganov/llama.cpp", "mit.txt"),
+    ComponentInfo("GenieX SDK (Qualcomm AI Hub)", "BSD 3-Clause License", "https://github.com/Qualcomm/GenieX", "bsd-3-clause.txt", listOf(QUALCOMM_TERMS_URL)),
+    ComponentInfo("ggml (bundled in GenieX)", "MIT License", "https://github.com/ggml-org/llama.cpp", "mit.txt"),
     ComponentInfo("Qualcomm QNN / QAIRT runtime libraries", "Qualcomm proprietary license (redistributed with SDK)", null, null),
     ComponentInfo("AndroidX / Jetpack Compose / Room / DataStore / Navigation", "Apache License 2.0", "https://developer.android.com/jetpack/androidx", "apache-2.0.txt"),
     ComponentInfo("Kotlin + kotlinx.coroutines", "Apache License 2.0", "https://kotlinlang.org", "apache-2.0.txt"),
@@ -317,6 +321,28 @@ private fun LicenseComponentCard(comp: ComponentInfo, onOpenFullText: (String) -
                 ) {
                     Text(
                         stringResource(R.string.licenses_project_page),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
+                    )
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.padding(4.dp))
+                }
+            }
+
+            for (extraUrl in comp.extraLinks) {
+                val label = when (extraUrl) {
+                    QUALCOMM_TERMS_URL -> stringResource(R.string.licenses_qualcomm_terms)
+                    else -> extraUrl
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenUrl(extraUrl) }
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        label,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline,
