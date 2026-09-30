@@ -81,7 +81,7 @@ import com.dfdx047.lsdelite.ui.components.TextInputDialog
 import com.dfdx047.lsdelite.viewmodel.SettingsViewModel
 import java.util.Locale
 
-const val GITHUB_URL = "https://github.com/DFDX047"
+const val GITHUB_URL = "https://github.com/dfdevx2/LSD-Elite-public"
 
 /** Bibliotecas de terceiros embarcadas (atribuição exigida pelas licenças). */
 private val THIRD_PARTY = listOf(

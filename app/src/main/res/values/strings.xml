@@ -31,7 +31,7 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_models">Gerenciador de modelos</string>
-    <string name="settings_models_desc">Baixe e gerencie Qwen e Stable Diffusion</string>
+    <string name="settings_models_desc">Baixe e gerencie os modelos de IA</string>
     <string name="settings_hardware">Hardware</string>
     <string name="hw_soc">SoC: %1$s</string>
     <string name="hw_backend">Motor: %1$s</string>
@@ -190,14 +190,9 @@
     <string name="licenses_view_full_text">Ver texto completo da licença</string>
     <string name="licenses_project_page">Página do projeto</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="licenses_models">Modelos:</string>
     <string name="licenses_libraries">Bibliotecas:</string>
     <string name="model_channel_latest">Novo · versão recente (menos testada)</string>
-    <string name="qnn_personal_only">Stable Diffusion e GenieX estão disponíveis apenas na versão Personal (sideload). Esses recursos exigem bibliotecas de runtime da Qualcomm AI que não podem ser redistribuídas pela Play Store.</string>
-    <string name="qnn_not_available">Recursos QNN não disponíveis nesta versão</string>
     <string name="crash_fallback_cpu">Aceleração por hardware foi desativada devido a uma falha anterior. O app usará o modo CPU (mais lento, mas estável). Para reativar a aceleração por hardware, limpe os dados do app nas Configurações.</string>
     <string name="composing_chat">Compactando conversa…</string>
     <string name="chat_compacted_here">Conversa compactada até aqui</string>

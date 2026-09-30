@@ -31,7 +31,7 @@
     <string name="settings_language">语言</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_models">模型管理器</string>
-    <string name="settings_models_desc">下载和管理 Qwen 和 Stable Diffusion</string>
+    <string name="settings_models_desc">下载和管理 AI 模型</string>
     <string name="settings_hardware">硬件</string>
     <string name="hw_soc">SoC：%1$s</string>
     <string name="hw_backend">引擎：%1$s</string>
@@ -188,9 +188,6 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="model_channel_latest">最新 · 较新版本（测试较少）</string>
     <string name="composing_chat">正在压缩聊天…</string>
     <string name="chat_compacted_here">聊天已压缩至此</string>

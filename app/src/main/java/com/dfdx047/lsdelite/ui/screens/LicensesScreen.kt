@@ -51,8 +51,12 @@ import com.dfdx047.lsdelite.model.AiModel
 import com.dfdx047.lsdelite.model.ModelCatalog
 import com.dfdx047.lsdelite.model.ModelLicenseInfo
 
+import android.util.Log
+
 // Qualcomm Terms of Use link — shown for the GenieX SDK row.
 private const val QUALCOMM_TERMS_URL = "https://www.qualcomm.com/site/terms-of-use"
+// Qualcomm QNN / QAIRT row links here (no asset file, no project URL).
+private const val QUALCOMM_QNN_URL = "https://www.qualcomm.com/site/terms-of-use"
 
 // ─── Software components for the "Software components" section ───
 
@@ -67,7 +71,7 @@ data class ComponentInfo(
 private val SOFTWARE_COMPONENTS: List<ComponentInfo> = listOf(
     ComponentInfo("GenieX SDK (Qualcomm AI Hub)", "BSD 3-Clause License", "https://github.com/qualcomm/GenieX", "bsd-3-clause.txt", listOf(QUALCOMM_TERMS_URL)),
     ComponentInfo("ggml (bundled in GenieX)", "MIT License", "https://github.com/ggml-org/llama.cpp", "mit.txt"),
-    ComponentInfo("Qualcomm QNN / QAIRT runtime libraries", "Qualcomm proprietary license (redistributed with SDK)", null, null),
+    ComponentInfo("Qualcomm QNN / QAIRT runtime libraries", "Qualcomm proprietary license (redistributed with SDK)", QUALCOMM_QNN_URL, null),
     ComponentInfo("AndroidX / Jetpack Compose / Room / DataStore / Navigation", "Apache License 2.0", "https://developer.android.com/jetpack/androidx", "apache-2.0.txt"),
     ComponentInfo("Kotlin + kotlinx.coroutines", "Apache License 2.0", "https://kotlinlang.org", "apache-2.0.txt"),
     ComponentInfo("OkHttp", "Apache License 2.0", "https://square.github.io/okhttp/", "apache-2.0.txt"),
@@ -80,7 +84,8 @@ private val SOFTWARE_COMPONENTS: List<ComponentInfo> = listOf(
 private fun readAssetFile(assetManager: AssetManager, fileName: String): String {
     return try {
         assetManager.open("licenses/$fileName").bufferedReader().useLines { it.fold("") { acc, line -> "$acc\n$line" }.trimStart('\n') }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.w("Licenses", "Failed to read license asset: $fileName", e)
         ""
     }
 }
@@ -126,8 +131,8 @@ fun LicensesScreen(onBack: () -> Unit, onOpenUrl: ((String) -> Unit)? = null) {
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl))
                                     context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    // Silently ignore if no browser is available
+                                } catch (e: Exception) {
+                                    Log.w("Licenses", "Failed to open URL: $externalUrl", e)
                                 }
                             })(url)
                         },
@@ -210,17 +215,27 @@ fun LicensesScreen(onBack: () -> Unit, onOpenUrl: ((String) -> Unit)? = null) {
                     else -> ""
                 }
             }
+            // Map asset file names to their project URLs for the dialog button.
+            val projectUrl = remember(showFullText) {
+                when (showFullText) {
+                    "apache-2.0.txt" -> "https://developer.android.com/jetpack/androidx"
+                    "bsd-3-clause.txt" -> "https://github.com/qualcomm/GenieX"
+                    "mit.txt" -> "https://github.com/ggml-org/llama.cpp"
+                    else -> null
+                }
+            }
             FullLicenseDialog(
                 title = showFullText!!,
                 text = licenseText,
                 onDismiss = { showFullText = null },
+                projectUrl = projectUrl,
                 onOpenUrl = { url ->
                     (onOpenUrl ?: { externalUrl ->
                         try {
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl))
                             ctx.startActivity(intent)
-                        } catch (_: Exception) {
-                            // Silently ignore if no browser is available
+                        } catch (e: Exception) {
+                            Log.w("Licenses", "Failed to open URL from dialog: $externalUrl", e)
                         }
                     })(url)
                 },
@@ -359,6 +374,7 @@ private fun FullLicenseDialog(
     title: String,
     text: String,
     onDismiss: () -> Unit,
+    projectUrl: String?,
     onOpenUrl: (String) -> Unit,
 ) {
     AlertDialog(
@@ -374,8 +390,16 @@ private fun FullLicenseDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_close))
+            Column {
+                projectUrl?.let { url ->
+                    TextButton(onClick = { onOpenUrl(url) }) {
+                        Text(stringResource(R.string.licenses_project_page))
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_close))
+                }
             }
         },
     )

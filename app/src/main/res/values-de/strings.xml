@@ -30,7 +30,7 @@
     <string name="settings_language">Sprache</string>
     <string name="settings_appearance">Aussehen</string>
     <string name="settings_models">Modell-Manager</string>
-    <string name="settings_models_desc">Qwen und Stable Diffusion herunterladen und verwalten</string>
+    <string name="settings_models_desc">KI-Modelle herunterladen und verwalten</string>
     <string name="settings_hardware">Hardware</string>
     <string name="hw_soc">SoC: %1$s</string>
     <string name="hw_backend">Motor: %1$s</string>
@@ -186,9 +186,6 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="model_channel_latest">Neu · aktuelle Version (weniger getestet)</string>
     <string name="composing_chat">Chat wird komprimiert…</string>
     <string name="chat_compacted_here">Chat hier komprimiert</string>

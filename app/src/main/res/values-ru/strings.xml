@@ -31,7 +31,7 @@
     <string name="settings_language">Язык</string>
     <string name="settings_appearance">Внешний вид</string>
     <string name="settings_models">Менеджер моделей</string>
-    <string name="settings_models_desc">Скачивайте и управляйте Qwen и Stable Diffusion</string>
+    <string name="settings_models_desc">Скачивайте и управляйте ИИ-моделями</string>
     <string name="settings_hardware">Оборудование</string>
     <string name="hw_soc">SoC: %1$s</string>
     <string name="hw_backend">Движок: %1$s</string>
@@ -187,9 +187,6 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="model_channel_latest">Новый · свежая версия (меньше протестирована)</string>
     <string name="composing_chat">Сжатие чата…</string>
     <string name="chat_compacted_here">Чат сжат до этого места</string>

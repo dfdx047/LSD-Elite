@@ -31,7 +31,7 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_models">Gestor de modelos</string>
-    <string name="settings_models_desc">Descarga y administra Qwen y Stable Diffusion</string>
+    <string name="settings_models_desc">Descarga y administra los modelos de IA</string>
     <string name="settings_hardware">Hardware</string>
     <string name="hw_soc">SoC: %1$s</string>
     <string name="hw_backend">Motor: %1$s</string>
@@ -186,9 +186,6 @@
     <string name="licenses_view_full_text">Ver texto completo de la licencia</string>
     <string name="licenses_project_page">Página del proyecto</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="licenses_models">Modelos:</string>
     <string name="licenses_libraries">Bibliotecas:</string>
     <string name="model_channel_latest">Nuevo · versión reciente (menos probada)</string>

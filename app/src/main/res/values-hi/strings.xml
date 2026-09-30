@@ -31,7 +31,7 @@
     <string name="settings_language">भाषा</string>
     <string name="settings_appearance">दिखावट</string>
     <string name="settings_models">मॉडल प्रबंधक</string>
-    <string name="settings_models_desc">Qwen और Stable Diffusion डाउनलोड और प्रबंधित करें</string>
+    <string name="settings_models_desc">AI मॉडल डाउनलोड और प्रबंधित करें</string>
     <string name="settings_hardware">हार्डवेयर</string>
     <string name="hw_soc">SoC: %1$s</string>
     <string name="hw_backend">एंजिन: %1$s</string>
@@ -188,9 +188,6 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
-    <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
-    <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
-    <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>
     <string name="model_channel_latest">नया · हालिया संस्करण (कम परीक्षण किया गया)</string>
     <string name="composing_chat">चैट का सारांश बनाया जा रहा है…</string>
     <string name="chat_compacted_here">यहाँ तक चैट का सारांश बना</string>
