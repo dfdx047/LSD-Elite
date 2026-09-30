@@ -8,7 +8,7 @@ The complete license texts and attributions for these components are provided be
 GenieX SDK (Qualcomm AI Hub)
   License: BSD 3-Clause License AND Qualcomm Terms of Use (https://www.qualcomm.com/site/terms-of-use)
   Copyright: Copyright (c) 2024-2026, Qualcomm Technologies, Inc. and/or its subsidiaries.
-  Project: https://github.com/Qualcomm/GenieX
+  Project: https://github.com/qualcomm/GenieX
   NOTE: Redistributed with the Qualcomm AI Hub SDK under its own terms.
   NOTE: The 0.3.5 POM still says Apache-2.0; the project repo/Maven Central state BSD-3-Clause + Terms of Use.
 

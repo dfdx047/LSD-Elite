@@ -65,7 +65,7 @@ data class ComponentInfo(
 )
 
 private val SOFTWARE_COMPONENTS: List<ComponentInfo> = listOf(
-    ComponentInfo("GenieX SDK (Qualcomm AI Hub)", "BSD 3-Clause License", "https://github.com/Qualcomm/GenieX", "bsd-3-clause.txt", listOf(QUALCOMM_TERMS_URL)),
+    ComponentInfo("GenieX SDK (Qualcomm AI Hub)", "BSD 3-Clause License", "https://github.com/qualcomm/GenieX", "bsd-3-clause.txt", listOf(QUALCOMM_TERMS_URL)),
     ComponentInfo("ggml (bundled in GenieX)", "MIT License", "https://github.com/ggml-org/llama.cpp", "mit.txt"),
     ComponentInfo("Qualcomm QNN / QAIRT runtime libraries", "Qualcomm proprietary license (redistributed with SDK)", null, null),
     ComponentInfo("AndroidX / Jetpack Compose / Room / DataStore / Navigation", "Apache License 2.0", "https://developer.android.com/jetpack/androidx", "apache-2.0.txt"),
