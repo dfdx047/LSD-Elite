@@ -17,13 +17,13 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.dfdx047.lsdelite"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = "27.3.13750724"
 
     defaultConfig {
         applicationId = "com.dfdx047.lsdelite"
         minSdk = 31
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
 
