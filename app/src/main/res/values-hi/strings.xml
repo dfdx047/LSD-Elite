@@ -188,6 +188,7 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">License file padhne mein error: %s (file missing ya corrupted)</string>
     <string name="model_channel_latest">नया · हालिया संस्करण (कम परीक्षण किया गया)</string>
     <string name="composing_chat">चैट का सारांश बनाया जा रहा है…</string>
     <string name="chat_compacted_here">यहाँ तक चैट का सारांश बना</string>

@@ -188,6 +188,7 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">Errore nella lettura del file della licenza: %s (file mancante o corrotto)</string>
     <string name="model_channel_latest">Nuovo · versione recente (meno testata)</string>
     <string name="composing_chat">Compressione chat…</string>
     <string name="chat_compacted_here">Chat compresso fino a qui</string>

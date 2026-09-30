@@ -186,6 +186,7 @@
     <string name="licenses_view_full_text">Ver texto completo de la licencia</string>
     <string name="licenses_project_page">Página del proyecto</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">Error al leer el archivo de licencia: %s (archivo ausente o corrupto)</string>
     <string name="licenses_models">Modelos:</string>
     <string name="licenses_libraries">Bibliotecas:</string>
     <string name="model_channel_latest">Nuevo · versión reciente (menos probada)</string>

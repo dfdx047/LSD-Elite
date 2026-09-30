@@ -187,6 +187,7 @@ n    <string name="onboarding_language_title">Choose a language</string>
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">Error reading license file: %s (file missing or corrupted)</string>
     <string name="licenses_models">Models:</string>
     <string name="licenses_libraries">Libraries:</string>
     <string name="model_channel_latest">New · latest version (less tested)</string>

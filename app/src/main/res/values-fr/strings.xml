@@ -188,6 +188,7 @@
     <string name="licenses_view_full_text">Voir le texte complet de la licence</string>
     <string name="licenses_project_page">Page du projet</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">Erreur lors de la lecture du fichier de licence : %s (fichier absent ou corrompu)</string>
     <string name="license_text_apache_20">TODO: Apache License 2.0 full text (see LICENSE file)</string>
     <string name="license_text_bsd_3_clause">TODO: BSD 3-Clause License full text (see LICENSE file)</string>
     <string name="license_text_mit">TODO: MIT License full text (see LICENSE file)</string>

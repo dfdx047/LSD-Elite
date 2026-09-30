@@ -60,7 +60,7 @@ private const val QUALCOMM_QNN_URL = "https://www.qualcomm.com/site/terms-of-use
 
 // ─── Software components for the "Software components" section ───
 
-data class ComponentInfo(
+internal data class ComponentInfo(
     val name: String,
     val license: String,
     val projectUrl: String?,
@@ -68,7 +68,7 @@ data class ComponentInfo(
     val extraLinks: List<String> = emptyList(),
 )
 
-private val SOFTWARE_COMPONENTS: List<ComponentInfo> = listOf(
+internal val SOFTWARE_COMPONENTS: List<ComponentInfo> = listOf(
     ComponentInfo("GenieX SDK (Qualcomm AI Hub)", "BSD 3-Clause License", "https://github.com/qualcomm/GenieX", "bsd-3-clause.txt", listOf(QUALCOMM_TERMS_URL)),
     ComponentInfo("ggml (bundled in GenieX)", "MIT License", "https://github.com/ggml-org/llama.cpp", "mit.txt"),
     ComponentInfo("Qualcomm QNN / QAIRT runtime libraries", "Qualcomm proprietary license (redistributed with SDK)", QUALCOMM_QNN_URL, null),
@@ -217,7 +217,10 @@ fun LicensesScreen(onBack: () -> Unit, onOpenUrl: ((String) -> Unit)? = null) {
                     "bsd-3-clause.txt" -> readAssetFile(assetManager, "bsd-3-clause.txt")
                     "mit.txt" -> readAssetFile(assetManager, "mit.txt")
                     "notice.txt" -> readAssetFile(assetManager, "NOTICE.txt")
-                    else -> ""
+                    else -> {
+                        Log.w("Licenses", "Unknown license asset: ${showFullText}")
+                        ""
+                    }
                 }
             }
             // Map asset file names to their project URLs for the dialog button.
@@ -229,9 +232,14 @@ fun LicensesScreen(onBack: () -> Unit, onOpenUrl: ((String) -> Unit)? = null) {
                     else -> null
                 }
             }
+            val isEmpty = licenseText.isBlank()
+            if (isEmpty) {
+                Log.w("Licenses", "License text is empty for asset: ${showFullText}")
+            }
             FullLicenseDialog(
                 title = showFullText!!,
                 text = licenseText,
+                isEmpty = isEmpty,
                 onDismiss = { showFullText = null },
                 projectUrl = projectUrl,
                 onOpenUrl = { url ->
@@ -308,9 +316,22 @@ private fun LicenseModelCard(
 
 @Composable
 private fun LicenseComponentCard(comp: ComponentInfo, onOpenFullText: (String) -> Unit, onOpenUrl: (String) -> Unit) {
+    val context = LocalContext.current
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        onClick = {
+            Log.d("Licenses", "click component=${comp.name} action=" + when {
+                comp.assetFileName != null -> "dialog"
+                comp.projectUrl != null -> "url"
+                else -> "none"
+            })
+            when {
+                comp.assetFileName != null -> onOpenFullText(comp.assetFileName!!)
+                comp.projectUrl != null -> onOpenUrl(comp.projectUrl!!)
+            }
+        },
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(comp.name, style = MaterialTheme.typography.titleSmall)
@@ -320,17 +341,21 @@ private fun LicenseComponentCard(comp: ComponentInfo, onOpenFullText: (String) -
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenFullText(comp.assetFileName!!) }
                         .padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.licenses_view_full_text),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    )
-                    Icon(Icons.Rounded.Info, null, modifier = Modifier.padding(4.dp))
+                    TextButton(onClick = {
+                        Log.d("Licenses", "click component=${comp.name} action=dialog")
+                        onOpenFullText(comp.assetFileName!!)
+                    }) {
+                        Text(
+                            stringResource(R.string.licenses_view_full_text),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                        )
+                        Icon(Icons.Rounded.Info, null, modifier = Modifier.padding(start = 4.dp))
+                    }
                 }
             }
 
@@ -338,17 +363,21 @@ private fun LicenseComponentCard(comp: ComponentInfo, onOpenFullText: (String) -
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenUrl(url) }
                         .padding(top = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.licenses_project_page),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    )
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.padding(4.dp))
+                    TextButton(onClick = {
+                        Log.d("Licenses", "click component=${comp.name} action=url")
+                        safeOpenUrl(context, url, onOpenUrl)
+                    }) {
+                        Text(
+                            stringResource(R.string.licenses_project_page),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                        )
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.padding(start = 4.dp))
+                    }
                 }
             }
 
@@ -360,20 +389,45 @@ private fun LicenseComponentCard(comp: ComponentInfo, onOpenFullText: (String) -
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenUrl(extraUrl) }
                         .padding(top = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline,
-                    )
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.padding(4.dp))
+                    TextButton(onClick = {
+                        Log.d("Licenses", "click component=${comp.name} action=extra_url")
+                        safeOpenUrl(context, extraUrl, onOpenUrl)
+                    }) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                        )
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.padding(start = 4.dp))
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Opens a URL safely: only http/https schemes, try/catch ActivityNotFoundException, Log.w on failure.
+ * Falls back to the existing [onOpenUrl] callback if provided.
+ */
+private fun safeOpenUrl(context: android.content.Context, url: String, onOpenUrl: (String) -> Unit) {
+    val uri = Uri.parse(url)
+    if (uri.scheme != "http" && uri.scheme != "https") {
+        Log.w("Licenses", "Refusing to open non-http(s) URL: $url")
+        return
+    }
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        context.startActivity(intent)
+        Log.d("Licenses", "click component=<unknown> action=url (external)")
+    } catch (e: android.content.ActivityNotFoundException) {
+        Log.w("Licenses", "No activity to open URL: $url", e)
+    } catch (e: Exception) {
+        Log.w("Licenses", "Failed to open URL: $url", e)
     }
 }
 
@@ -381,6 +435,7 @@ private fun LicenseComponentCard(comp: ComponentInfo, onOpenFullText: (String) -
 private fun FullLicenseDialog(
     title: String,
     text: String,
+    isEmpty: Boolean,
     onDismiss: () -> Unit,
     projectUrl: String?,
     onOpenUrl: (String) -> Unit,
@@ -390,11 +445,19 @@ private fun FullLicenseDialog(
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = text,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                if (isEmpty) {
+                    Text(
+                        text = stringResource(R.string.licenses_asset_read_error, title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    Text(
+                        text = text,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         },
         confirmButton = {

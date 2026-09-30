@@ -190,6 +190,7 @@
     <string name="licenses_view_full_text">Ver texto completo da licença</string>
     <string name="licenses_project_page">Página do projeto</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">Erro ao ler o arquivo de licença: %s (arquivo ausente ou corrompido)</string>
     <string name="licenses_models">Modelos:</string>
     <string name="licenses_libraries">Bibliotecas:</string>
     <string name="model_channel_latest">Novo · versão recente (menos testada)</string>

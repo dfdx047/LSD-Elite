@@ -187,6 +187,7 @@
     <string name="licenses_view_full_text">View full license text</string>
     <string name="licenses_project_page">Project page</string>
     <string name="licenses_qualcomm_terms">Qualcomm Terms of Use</string>
+    <string name="licenses_asset_read_error">ライセンスファイルの読み取りエラー: %s (ファイルがないか破損しています)</string>
     <string name="model_channel_latest">新しい · 最新バージョン（テスト不足）</string>
     <string name="composing_chat">チャットを圧縮中…</string>
     <string name="chat_compacted_here">ここまでチャットを圧縮</string>
