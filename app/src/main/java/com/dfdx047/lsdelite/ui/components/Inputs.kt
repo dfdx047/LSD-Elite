@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -16,6 +17,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -25,30 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.model.Attachment
 import java.util.Locale
 
-/** Mapeamento puro errorCode -> nome do recurso (para teste unitário). */
-fun speechErrorResName(errorCode: Int): String =
-    when (errorCode) {
-        SpeechRecognizer.ERROR_AUDIO -> "speech_error_audio"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "mic_permission_denied"
-        SpeechRecognizer.ERROR_NETWORK -> "speech_error_network"
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "speech_error_network_timeout"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "speech_error_busy"
-        SpeechRecognizer.ERROR_SERVER -> "speech_error_server"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "speech_error_speech_timeout"
-        SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "speech_error_too_many_requests"
-        SpeechRecognizer.ERROR_CLIENT -> "speech_error_client"
-        SpeechRecognizer.ERROR_NO_MATCH -> "speech_error_no_match"
-        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "live_lang_unavailable"
-        else -> "speech_error_unknown"
-    }
-
-/** Mapeamento errorCode -> @StringRes Int (produção). */
+/** Mapeamento errorCode -> @StringRes Int (produo). */
 fun speechErrorResId(errorCode: Int): Int =
     when (errorCode) {
         SpeechRecognizer.ERROR_AUDIO -> R.string.speech_error_audio
@@ -66,12 +53,10 @@ fun speechErrorResId(errorCode: Int): Int =
         else -> R.string.speech_error_unknown
     }
 
-/** Resultado de um erro de ditatação que a UI pode observar para exibir guidance. */
+/** Resultado de um erro de ditatao que a UI pode observar para exibir guidance. */
 sealed class DictationError {
-    /** Erro de idioma: mostra diálogo com instrução de baixar o pacote offline nas configurações. */
+    /** Erro de idioma: mostra dialog com instrucao de baixar o pacote offline nas configuracoes. */
     data class LanguagePackMissing(val resId: Int) : DictationError()
-    /** Outro erro: Toast curto basta. */
-    data class Brief(val resId: Int) : DictationError()
 }
 
 /**
@@ -83,7 +68,7 @@ class SpeechController(private val context: Context) : RecognitionListener {
     var isListening by mutableStateOf(false)
         private set
 
-    /** Estado de erro observável pela UI (ex.: diálogo de "baixe o pacote de idioma"). */
+    /** Estado de erro observavel pela UI (ex.: dialog de "baixe o pacote de idioma"). */
     var dictationError by mutableStateOf<DictationError?>(null)
         private set
 
@@ -100,10 +85,14 @@ class SpeechController(private val context: Context) : RecognitionListener {
 
     val isAvailable: Boolean get() = recognizer != null
 
+    /** Limpa o estado de erro para que a UI remova o dialog. */
+    fun clearError() {
+        dictationError = null
+    }
+
     fun start(currentText: String) {
         val r = recognizer ?: run {
             // Sem suporte a reconhecimento de voz no dispositivo: exibe guidance.
-            dictationError = DictationError.Brief(R.string.speech_unavailable)
             Toast.makeText(context, R.string.speech_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
@@ -143,11 +132,11 @@ class SpeechController(private val context: Context) : RecognitionListener {
         when (error) {
             SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
             SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
-                // Idioma não suportado ou pacote offline ausente: mostra diálogo com orientação.
+                // Idioma nao suportado ou pacote offline ausente: mostra dialog com orientacao.
                 dictationError = DictationError.LanguagePackMissing(resId)
             }
             else -> {
-                // Outros erros: Toast curto e não alarmante.
+                // Outros erros: Toast curto e nao alarmante.
                 Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
             }
         }
@@ -163,11 +152,11 @@ class SpeechController(private val context: Context) : RecognitionListener {
 }
 
 /**
- * Retorna um toggle de microfone já com o pedido de permissão RECORD_AUDIO.
- * [currentText] é o texto atual do campo; [onText] recebe o texto + transcrição em tempo real.
+ * Retorna um toggle de microfone ja com o pedido de permissao RECORD_AUDIO.
+ * [currentText] e o texto atual do campo; [onText] recebe o texto + transcrcao em tempo real.
  */
 @Composable
-fun rememberVoiceInput(currentText: () -> String, onText: (String) -> Unit): Pair<Boolean, () -> Unit> {
+fun rememberVoiceInput(currentText: () -> String, onText: (String) -> Unit): Triple<SpeechController, Boolean, () -> Unit> {
     val context = LocalContext.current
     val controller = remember { SpeechController(context) }
     val latestOnText by rememberUpdatedState(onText)
@@ -188,10 +177,46 @@ fun rememberVoiceInput(currentText: () -> String, onText: (String) -> Unit): Pai
             else -> permission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
-    return controller.isListening to toggle
+    return Triple(controller, controller.isListening, toggle)
 }
 
-/** Seletores de anexo: PhotoPicker (imagens/vídeos) e explorador de arquivos (SAF). */
+/** Dialogo de erro de ditatao (pacote de idioma ausente). */
+@Composable
+fun DictationErrorDialog(
+    error: DictationError.LanguagePackMissing,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                val intent = try {
+                    Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+                } catch (_: Exception) {
+                    try {
+                        Intent(Settings.ACTION_SETTINGS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                intent?.let { context.startActivity(it) }
+                onDismiss()
+            }) {
+                Text(stringResource(R.string.dictation_open_settings))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        },
+        title = { Text(stringResource(R.string.speech_unavailable)) },
+        text = { Text(stringResource(error.resId)) },
+    )
+}
+
+/** Seletores de anexo: PhotoPicker (imagens/vdeos) e explorador de arquivos (SAF). */
 class AttachmentPickers(val pickMedia: () -> Unit, val pickFile: () -> Unit)
 
 @Composable
@@ -215,7 +240,7 @@ fun rememberAttachmentPickers(onPicked: (Attachment) -> Unit): AttachmentPickers
 
 private fun resolveAttachment(context: Context, uri: Uri, persist: Boolean): Attachment {
     val resolver = context.contentResolver
-    // Mantém acesso ao arquivo após reiniciar o app (histórico de chats)
+    // Mantm acesso ao arquivo aps reiniciar o app (histrico de chats)
     runCatching {
         if (persist) resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

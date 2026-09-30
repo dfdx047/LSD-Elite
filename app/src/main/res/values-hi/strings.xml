@@ -212,4 +212,5 @@
     <string name="heavy_model_message">यह मॉडल आपके प्रोसेसर के लिए बड़ा है। यह धीमा हो सकता है, डिवाइस गर्म हो सकता है और छोटा संदर्भ उपयोग कर सकता है, इसलिए चैट अक्सर सारांशित होगी। ऐसे मॉडलों के लिए Snapdragon 8 Elite अनुशंसित है।</string>
     <string name="heavy_model_continue">जारी रखें</string>
     <string name="heavy_model_cancel">रद्द करें</string>
+    <string name="dictation_open_settings">सेटिंग्स खोलें</string>
 </resources>

@@ -68,6 +68,8 @@ import com.dfdx047.lsdelite.ui.components.Composer
 import com.dfdx047.lsdelite.ui.components.ModelPickerSheet
 import com.dfdx047.lsdelite.ui.components.rememberAttachmentPickers
 import com.dfdx047.lsdelite.ui.components.rememberVoiceInput
+import com.dfdx047.lsdelite.ui.components.DictationErrorDialog
+import com.dfdx047.lsdelite.ui.components.DictationError
 import com.dfdx047.lsdelite.ui.theme.MonoStyle
 import com.dfdx047.lsdelite.viewmodel.ChatUiState
 import com.dfdx047.lsdelite.viewmodel.ChatViewModel
@@ -92,7 +94,7 @@ fun ChatScreen(
     var attachment by remember { mutableStateOf<Attachment?>(null) }
     /** Mensagem sendo editada (o texto dela foi para a caixa; ao enviar, refaz a conversa dali). */
     var editing by remember { mutableStateOf<ChatMessage?>(null) }
-    val (isListening, toggleMic) = rememberVoiceInput(currentText = { draft }, onText = { draft = it })
+    val (controller, isListening, toggleMic) = rememberVoiceInput(currentText = { draft }, onText = { draft = it })
     val pickers = rememberAttachmentPickers(onPicked = { attachment = it })
 
     LaunchedEffect(state.conversationId) { onActiveConversation(state.conversationId) }
@@ -302,6 +304,15 @@ fun ChatScreen(
             },
             onDismiss = { showPicker = false },
         )
+    }
+
+    controller.dictationError?.let { error ->
+        if (error is DictationError.LanguagePackMissing) {
+            DictationErrorDialog(
+                error = error,
+                onDismiss = { controller.clearError() },
+            )
+        }
     }
 
     if (state.unsupportedDevice) {

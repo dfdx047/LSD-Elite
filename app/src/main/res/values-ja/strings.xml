@@ -212,4 +212,5 @@
     <string name="heavy_model_continue">続ける</string>
     <string name="heavy_model_cancel">キャンセル</string>
 
+    <string name="dictation_open_settings">設定を開く</string>
 </resources>

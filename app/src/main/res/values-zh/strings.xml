@@ -212,4 +212,5 @@
     <string name="heavy_model_message">此模型对您的处理器来说过大。可能会导致运行缓慢、设备发热并使用较小的上下文，因此聊天记录会更频繁地被压缩。对于此类模型，建议使用 Snapdragon 8 Elite。</string>
     <string name="heavy_model_continue">继续</string>
     <string name="heavy_model_cancel">取消</string>
+    <string name="dictation_open_settings">打开设置</string>
 </resources>

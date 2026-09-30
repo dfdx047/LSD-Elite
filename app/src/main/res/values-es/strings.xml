@@ -212,4 +212,5 @@
     <string name="heavy_model_message">Este modelo es grande para tu procesador. Puede volverse lento, calentar el dispositivo y usar un contexto más pequeño, por lo que los chats se resumirán con más frecuencia. Para modelos como este, se recomienda un Snapdragon 8 Elite.</string>
     <string name="heavy_model_continue">Continuar</string>
     <string name="heavy_model_cancel">Cancelar</string>
+    <string name="dictation_open_settings">Abrir configuracin</string>
 </resources>

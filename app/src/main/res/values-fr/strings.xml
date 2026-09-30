@@ -213,4 +213,5 @@
     <string name="heavy_model_continue">Continuer</string>
     <string name="heavy_model_cancel">Annuler</string>
 
+    <string name="dictation_open_settings">Ouvrir les paramtres</string>
 </resources>

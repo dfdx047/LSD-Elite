@@ -1,73 +1,39 @@
 package com.dfdx047.lsdelite.ui.components
 
 import android.speech.SpeechRecognizer
+import com.dfdx047.lsdelite.R
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SpeechErrorResIdTest {
 
-    @Test
-    fun `ERROR_AUDIO maps to speech_error_audio`() {
-        assertEquals("speech_error_audio", speechErrorResName(SpeechRecognizer.ERROR_AUDIO))
+    private fun assertMapsTo(errorCode: Int, expectedRes: Int) {
+        assertEquals(expectedRes, speechErrorResId(errorCode))
     }
 
-    @Test
-    fun `ERROR_INSUFFICIENT_PERMISSIONS maps to mic_permission_denied`() {
-        assertEquals("mic_permission_denied", speechErrorResName(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS))
-    }
+    @Test fun test_ERROR_AUDIO() = assertMapsTo(SpeechRecognizer.ERROR_AUDIO, R.string.speech_error_audio)
 
-    @Test
-    fun `ERROR_NETWORK maps to speech_error_network`() {
-        assertEquals("speech_error_network", speechErrorResName(SpeechRecognizer.ERROR_NETWORK))
-    }
+    @Test fun test_ERROR_INSUFFICIENT_PERMISSIONS() = assertMapsTo(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS, R.string.mic_permission_denied)
 
-    @Test
-    fun `ERROR_NETWORK_TIMEOUT maps to speech_error_network_timeout`() {
-        assertEquals("speech_error_network_timeout", speechErrorResName(SpeechRecognizer.ERROR_NETWORK_TIMEOUT))
-    }
+    @Test fun test_ERROR_NETWORK() = assertMapsTo(SpeechRecognizer.ERROR_NETWORK, R.string.speech_error_network)
 
-    @Test
-    fun `ERROR_RECOGNIZER_BUSY maps to speech_error_busy`() {
-        assertEquals("speech_error_busy", speechErrorResName(SpeechRecognizer.ERROR_RECOGNIZER_BUSY))
-    }
+    @Test fun test_ERROR_NETWORK_TIMEOUT() = assertMapsTo(SpeechRecognizer.ERROR_NETWORK_TIMEOUT, R.string.speech_error_network_timeout)
 
-    @Test
-    fun `ERROR_SERVER maps to speech_error_server`() {
-        assertEquals("speech_error_server", speechErrorResName(SpeechRecognizer.ERROR_SERVER))
-    }
+    @Test fun test_ERROR_RECOGNIZER_BUSY() = assertMapsTo(SpeechRecognizer.ERROR_RECOGNIZER_BUSY, R.string.speech_error_busy)
 
-    @Test
-    fun `ERROR_SPEECH_TIMEOUT maps to speech_error_speech_timeout`() {
-        assertEquals("speech_error_speech_timeout", speechErrorResName(SpeechRecognizer.ERROR_SPEECH_TIMEOUT))
-    }
+    @Test fun test_ERROR_SERVER() = assertMapsTo(SpeechRecognizer.ERROR_SERVER, R.string.speech_error_server)
 
-    @Test
-    fun `ERROR_TOO_MANY_REQUESTS maps to speech_error_too_many_requests`() {
-        assertEquals("speech_error_too_many_requests", speechErrorResName(SpeechRecognizer.ERROR_TOO_MANY_REQUESTS))
-    }
+    @Test fun test_ERROR_SPEECH_TIMEOUT() = assertMapsTo(SpeechRecognizer.ERROR_SPEECH_TIMEOUT, R.string.speech_error_speech_timeout)
 
-    @Test
-    fun `ERROR_CLIENT maps to speech_error_client`() {
-        assertEquals("speech_error_client", speechErrorResName(SpeechRecognizer.ERROR_CLIENT))
-    }
+    @Test fun test_ERROR_TOO_MANY_REQUESTS() = assertMapsTo(SpeechRecognizer.ERROR_TOO_MANY_REQUESTS, R.string.speech_error_too_many_requests)
 
-    @Test
-    fun `ERROR_NO_MATCH maps to speech_error_no_match`() {
-        assertEquals("speech_error_no_match", speechErrorResName(SpeechRecognizer.ERROR_NO_MATCH))
-    }
+    @Test fun test_ERROR_CLIENT() = assertMapsTo(SpeechRecognizer.ERROR_CLIENT, R.string.speech_error_client)
 
-    @Test
-    fun `ERROR_LANGUAGE_NOT_SUPPORTED maps to live_lang_unavailable`() {
-        assertEquals("live_lang_unavailable", speechErrorResName(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED))
-    }
+    @Test fun test_ERROR_NO_MATCH() = assertMapsTo(SpeechRecognizer.ERROR_NO_MATCH, R.string.speech_error_no_match)
 
-    @Test
-    fun `ERROR_LANGUAGE_UNAVAILABLE maps to live_lang_unavailable`() {
-        assertEquals("live_lang_unavailable", speechErrorResName(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE))
-    }
+    @Test fun test_ERROR_LANGUAGE_NOT_SUPPORTED() = assertMapsTo(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, R.string.live_lang_unavailable)
 
-    @Test
-    fun `unknown error code maps to speech_error_unknown`() {
-        assertEquals("speech_error_unknown", speechErrorResName(9999))
-    }
+    @Test fun test_ERROR_LANGUAGE_UNAVAILABLE() = assertMapsTo(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, R.string.live_lang_unavailable)
+
+    @Test fun test_unknown_error_code() = assertMapsTo(9999, R.string.speech_error_unknown)
 }

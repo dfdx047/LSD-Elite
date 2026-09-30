@@ -214,4 +214,5 @@ n    <string name="onboarding_language_title">Choose a language</string>
     <string name="heavy_model_message">This model is large for your processor. It may slow down, heat the device and use a smaller context, so chats will be summarized more often. For models like this, a Snapdragon 8 Elite is recommended.</string>
     <string name="heavy_model_continue">Continue</string>
     <string name="heavy_model_cancel">Cancel</string>
+    <string name="dictation_open_settings">Open settings</string>
 </resources>
