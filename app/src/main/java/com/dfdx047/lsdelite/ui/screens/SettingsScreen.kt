@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dfdx047.lsdelite.BuildConfig
 import com.dfdx047.lsdelite.LanguageUtils
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.ai_engine.HardwareGuard
@@ -256,15 +257,18 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit) {
                                 }
                             }
                         }
-                        Text(
-                            stringResource(R.string.hw_soc, hw.socName) + "\n" +
-                                stringResource(if (hw.tested) R.string.hw_tested else R.string.hw_untested) + "\n" +
-                                stringResource(R.string.hw_recommended, hw.recommendedModel) + "\n" +
-                                stringResource(if (hw.imagesSupported) R.string.hw_images_yes else R.string.hw_images_no) + "\n" +
-                                stringResource(R.string.hw_ram, hw.ramGb) + "\n" +
-                                stringResource(R.string.hw_backend, hw.llmBackend) + "\n" +
-                                stringResource(R.string.hw_backend, hw.diffusionBackend),
-                        )
+                        val lines = buildList {
+                            add(stringResource(R.string.hw_soc, hw.socName))
+                            add(stringResource(if (hw.tested) R.string.hw_tested else R.string.hw_untested))
+                            add(stringResource(R.string.hw_recommended, hw.recommendedModel))
+                            if (BuildConfig.IMAGES_ENABLED) {
+                                add(stringResource(if (hw.imagesSupported) R.string.hw_images_yes else R.string.hw_images_no))
+                            }
+                            add(stringResource(R.string.hw_ram, hw.ramGb))
+                            add(stringResource(R.string.hw_backend, hw.llmBackend))
+                            add(stringResource(R.string.hw_backend, hw.diffusionBackend))
+                        }
+                        Text(lines.joinToString("\n"))
                     }
                 },
                 leadingContent = { Icon(Icons.Rounded.Memory, null) },
