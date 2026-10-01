@@ -102,6 +102,7 @@ android {
                 keystoreProperties.isNotEmpty() -> signingConfigs.getByName("release")
                 else -> signingConfigs.getByName("debug")
             }
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         }
     }
 
