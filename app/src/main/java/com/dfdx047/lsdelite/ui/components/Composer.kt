@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.DropdownMenu
@@ -58,7 +57,6 @@ fun Composer(
     onStop: () -> Unit = {},
     isListening: Boolean = false,
     onMic: (() -> Unit)? = null,
-    onAttachMedia: (() -> Unit)? = null,
     onAttachFile: (() -> Unit)? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     enabled: Boolean = true,
@@ -101,19 +99,12 @@ fun Composer(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onAttachMedia != null || onAttachFile != null) {
+                if (onAttachFile != null) {
                     Box {
                         IconButton(onClick = { attachMenu = true }, enabled = enabled) {
                             Icon(Icons.Rounded.Add, stringResource(R.string.action_attach))
                         }
                         DropdownMenu(expanded = attachMenu, onDismissRequest = { attachMenu = false }) {
-                            onAttachMedia?.let { pick ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.attach_media)) },
-                                    leadingIcon = { Icon(Icons.Rounded.Image, null) },
-                                    onClick = { attachMenu = false; pick() },
-                                )
-                            }
                             onAttachFile?.let { pick ->
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.attach_file)) },

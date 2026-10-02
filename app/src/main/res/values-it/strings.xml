@@ -10,7 +10,6 @@
     <string name="action_mic">Parla</string>
     <string name="action_stop_listening">Ferma l\'ascolto</string>
     <string name="action_attach">Allega</string>
-    <string name="attach_media">Foto e video</string>
     <string name="attach_file">File</string>
     <string name="action_remove_attachment">Rimuovi allegato</string>
     <string name="action_new_chat">Nuova conversazione</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">Nessun speech riconosciuto — riprova</string>
     <string name="speech_error_unknown">Errore di riconoscimento vocale</string>
     <string name="attachment_document">Documento</string>
-    <string name="attachment_video">Video</string>
     <string name="error_generic">Qualcosa è andato storto: %1$s</string>
 
     <string name="action_cancel">Annulla</string>

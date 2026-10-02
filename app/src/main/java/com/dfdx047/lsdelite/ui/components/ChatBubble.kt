@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,16 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.model.Attachment
-import com.dfdx047.lsdelite.model.AttachmentKind
 import com.dfdx047.lsdelite.model.ChatMessage
 import com.dfdx047.lsdelite.model.Role
 import com.dfdx047.lsdelite.model.splitThinking
@@ -163,43 +159,22 @@ private fun ThinkingBlock(text: String, inProgress: Boolean) {
 @Composable
 fun AttachmentPreview(attachment: Attachment, onRemove: (() -> Unit)? = null) {
     val fg = MaterialTheme.colorScheme.onSurface
-    when (attachment.kind) {
-        AttachmentKind.IMAGE, AttachmentKind.VIDEO -> Box {
-            AsyncImage(
-                model = attachment.uri,
-                contentDescription = attachment.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 200.dp, height = 130.dp)
-                    .clip(RoundedCornerShape(16.dp)),
-            )
-            if (attachment.kind == AttachmentKind.VIDEO) {
-                Icon(
-                    Icons.Rounded.PlayCircle,
-                    contentDescription = stringResource(R.string.attachment_video),
-                    tint = Color.White,
-                    modifier = Modifier.align(Alignment.Center).size(40.dp),
-                )
-            }
-            if (onRemove != null) RemoveBadge(onRemove, Modifier.align(Alignment.TopEnd))
-        }
-        AttachmentKind.DOCUMENT -> Row(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(start = 12.dp, end = if (onRemove != null) 2.dp else 14.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Description, contentDescription = stringResource(R.string.attachment_document), tint = fg)
-            Text(
-                attachment.name.ifBlank { stringResource(R.string.attachment_document) },
-                color = fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp).widthIn(max = 200.dp),
-            )
-            if (onRemove != null) RemoveBadge(onRemove)
-        }
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(start = 12.dp, end = if (onRemove != null) 2.dp else 14.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Description, contentDescription = stringResource(R.string.attachment_document), tint = fg)
+        Text(
+            attachment.name.ifBlank { stringResource(R.string.attachment_document) },
+            color = fg,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 8.dp).widthIn(max = 200.dp),
+        )
+        if (onRemove != null) RemoveBadge(onRemove)
     }
 }
 

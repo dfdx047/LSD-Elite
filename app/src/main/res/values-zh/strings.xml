@@ -10,7 +10,6 @@
     <string name="action_mic">说话</string>
     <string name="action_stop_listening">停止聆听</string>
     <string name="action_attach">附加</string>
-    <string name="attach_media">照片和视频</string>
     <string name="attach_file">文件</string>
     <string name="action_remove_attachment">移除附件</string>
     <string name="action_new_chat">新对话</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">未识别到语音 — 请重试</string>
     <string name="speech_error_unknown">语音识别错误</string>
     <string name="attachment_document">文档</string>
-    <string name="attachment_video">视频</string>
     <string name="error_generic">出了点问题：%1$s</string>
 
     <string name="action_cancel">取消</string>

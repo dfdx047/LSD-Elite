@@ -14,7 +14,6 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.material3.AlertDialog
@@ -216,23 +215,19 @@ fun DictationErrorDialog(
     )
 }
 
-/** Seletores de anexo: PhotoPicker (imagens/vdeos) e explorador de arquivos (SAF). */
-class AttachmentPickers(val pickMedia: () -> Unit, val pickFile: () -> Unit)
+/** Seletores de anexo: explorador de arquivos (SAF). */
+class AttachmentPickers(val pickFile: () -> Unit)
 
 @Composable
 fun rememberAttachmentPickers(onPicked: (Attachment) -> Unit): AttachmentPickers {
     val context = LocalContext.current
     val latest by rememberUpdatedState(onPicked)
 
-    val media = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let { latest(resolveAttachment(context, it, persist = true)) }
-    }
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { latest(resolveAttachment(context, it, persist = true)) }
     }
-    return remember(media, file) {
+    return remember(file) {
         AttachmentPickers(
-            pickMedia = { media.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
             pickFile = { file.launch(arrayOf("*/*")) },
         )
     }

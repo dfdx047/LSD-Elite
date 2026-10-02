@@ -10,7 +10,6 @@
     <string name="action_mic">बोलें</string>
     <string name="action_stop_listening">सुनना बंद करें</string>
     <string name="action_attach">अटैच करें</string>
-    <string name="attach_media">तस्वीरें और वीडियो</string>
     <string name="attach_file">फ़ाइलें</string>
     <string name="action_remove_attachment">अटैचमेंट हटाएं</string>
     <string name="action_new_chat">नई बातचीत</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">कोई बातचत नहीं पहचानी गई — फिर से कोशिश करें</string>
     <string name="speech_error_unknown">वॉयस रिकग्निशन त्रुटि</string>
     <string name="attachment_document">दस्तावेज़</string>
-    <string name="attachment_video">वीडियो</string>
     <string name="error_generic">कुछ गलत हो गया: %1$s</string>
 
     <string name="action_cancel">रद्द करें</string>

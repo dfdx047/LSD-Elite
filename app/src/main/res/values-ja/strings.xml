@@ -10,7 +10,6 @@
     <string name="action_mic">話す</string>
     <string name="action_stop_listening">聴取を停止</string>
     <string name="action_attach">添付</string>
-    <string name="attach_media">写真と動画</string>
     <string name="attach_file">ファイル</string>
     <string name="action_remove_attachment">添付を削除</string>
     <string name="action_new_chat">新しいチャット</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">音声が認識されませんでした — 再試行してください</string>
     <string name="speech_error_unknown">音声認識エラー</string>
     <string name="attachment_document">ドキュメント</string>
-    <string name="attachment_video">動画</string>
     <string name="error_generic">エラーが発生しました: %1$s</string>
     <string name="action_cancel">キャンセル</string>
     <string name="action_close">閉じる</string>

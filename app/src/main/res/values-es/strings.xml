@@ -10,7 +10,6 @@
     <string name="action_mic">Hablar</string>
     <string name="action_stop_listening">Dejar de escuchar</string>
     <string name="action_attach">Adjuntar</string>
-    <string name="attach_media">Fotos y vídeos</string>
     <string name="attach_file">Archivos</string>
     <string name="action_remove_attachment">Quitar adjunto</string>
     <string name="action_new_chat">Nueva conversación</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">No se reconoció voz — inténtalo de nuevo</string>
     <string name="speech_error_unknown">Error de reconocimiento de voz</string>
     <string name="attachment_document">Documento</string>
-    <string name="attachment_video">Vídeo</string>
     <string name="error_generic">Algo salió mal: %1$s</string>
 
     <string name="action_cancel">Cancelar</string>

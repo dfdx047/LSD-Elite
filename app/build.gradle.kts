@@ -24,7 +24,7 @@ android {
         applicationId = "com.dfdx047.lsdelite"
         minSdk = 31
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "1.0.0"
 
         // Apenas Snapdragon 64-bit (Adreno + Hexagon). Nenhuma ABI x86/armv7.
@@ -158,9 +158,8 @@ dependencies {
     // Downloader de modelos (Stable Diffusion / QNN) com retomada via HTTP Range
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // Preview de imagens e vídeos anexados
+    // Preview de imagens (no flavor personal, usado em ImageScreen)
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("io.coil-kt:coil-video:2.7.0")
 
     // Preferências de aparência (vidro fosco, intensidade do blur, papel de parede importado)
     implementation("androidx.datastore:datastore-preferences:1.1.1")

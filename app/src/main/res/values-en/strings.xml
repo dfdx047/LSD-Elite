@@ -8,7 +8,6 @@
     <string name="action_mic">Speak</string>
     <string name="action_stop_listening">Stop listening</string>
     <string name="action_attach">Attach</string>
-    <string name="attach_media">Photos &amp; videos</string>
     <string name="attach_file">Files</string>
     <string name="action_remove_attachment">Remove attachment</string>
     <string name="action_new_chat">New chat</string>
@@ -63,7 +62,6 @@
     <string name="speech_error_no_match">No speech recognised — try again</string>
     <string name="speech_error_unknown">Speech recognition error</string>
     <string name="attachment_document">Document</string>
-    <string name="attachment_video">Video</string>
     <string name="error_generic">Something went wrong: %1$s</string>
 
     <string name="action_cancel">Cancel</string>

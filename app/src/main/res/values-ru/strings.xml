@@ -10,7 +10,6 @@
     <string name="action_mic">Говорить</string>
     <string name="action_stop_listening">Прекратить прослушивание</string>
     <string name="action_attach">Прикрепить</string>
-    <string name="attach_media">Фото и видео</string>
     <string name="attach_file">Файлы</string>
     <string name="action_remove_attachment">Удалить вложение</string>
     <string name="action_new_chat">Новый чат</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">Речь не распознана — повторите попытку</string>
     <string name="speech_error_unknown">Ошибка распознавания речи</string>
     <string name="attachment_document">Документ</string>
-    <string name="attachment_video">Видео</string>
     <string name="error_generic">Что-то пошло не так: %1$s</string>
     <string name="action_cancel">Отмена</string>
     <string name="action_close">Закрыть</string>

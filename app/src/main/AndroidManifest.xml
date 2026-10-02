@@ -74,7 +74,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="On-device AI inference (text and image generation) that must finish while the app is in the background" />
+                android:value="On-device AI text inference and model downloads that must finish while the app is in the background" />
         </service>
 
         <!-- Persiste o idioma escolhido no app em Android 12/12L (API 31/32) -->

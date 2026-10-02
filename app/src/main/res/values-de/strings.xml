@@ -9,7 +9,6 @@
     <string name="action_mic">Sprechen</string>
     <string name="action_stop_listening">Hörung beenden</string>
     <string name="action_attach">Anhängen</string>
-    <string name="attach_media">Fotos und Videos</string>
     <string name="attach_file">Dateien</string>
     <string name="action_remove_attachment">Anhang entfernen</string>
     <string name="action_new_chat">Neues Gespräch</string>
@@ -64,7 +63,6 @@
     <string name="speech_error_no_match">Keine Sprache erkannt — versuchen Sie es erneut</string>
     <string name="speech_error_unknown">Fehler bei der Spracherkennung</string>
     <string name="attachment_document">Dokument</string>
-    <string name="attachment_video">Video</string>
     <string name="error_generic">Etwas ist schiefgelaufen: %1$s</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="action_close">Schließen</string>

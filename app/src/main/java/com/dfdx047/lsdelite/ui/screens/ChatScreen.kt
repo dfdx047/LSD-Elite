@@ -273,7 +273,6 @@ fun ChatScreen(
                     onStop = vm::stop,
                     isListening = isListening,
                     onMic = toggleMic,
-                    onAttachMedia = if (isCoder) null else pickers.pickMedia,
                     onAttachFile = pickers.pickFile,
                     textStyle = if (isCoder) {
                         MonoStyle.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize)

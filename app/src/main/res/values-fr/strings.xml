@@ -10,7 +10,6 @@
     <string name="action_mic">Parler</string>
     <string name="action_stop_listening">Arrêter l\&amp;apos;écoute</string>
     <string name="action_attach">Joindre</string>
-    <string name="attach_media">Photos et vidéos</string>
     <string name="attach_file">Fichiers</string>
     <string name="action_remove_attachment">Supprimer la pièce jointe</string>
     <string name="action_new_chat">Nouvelle conversation</string>
@@ -65,7 +64,6 @@
     <string name="speech_error_no_match">Aucune parole reconnue — réessayez</string>
     <string name="speech_error_unknown">Erreur de reconnaissance vocale</string>
     <string name="attachment_document">Document</string>
-    <string name="attachment_video">Vidéo</string>
     <string name="error_generic">Quelque chose a mal tourné : %1$s</string>
 
     <string name="action_cancel">Annuler</string>

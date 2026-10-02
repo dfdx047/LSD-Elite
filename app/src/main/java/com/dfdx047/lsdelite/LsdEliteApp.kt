@@ -6,7 +6,6 @@ import android.content.Context
 import android.os.Bundle
 import coil.ImageLoader
 import coil.ImageLoaderFactory
-import coil.decode.VideoFrameDecoder
 import com.dfdx047.lsdelite.ai_engine.CrashFallbackManager
 import com.dfdx047.lsdelite.ai_engine.EngineFactory
 import com.dfdx047.lsdelite.ai_engine.GenieXLlmEngine
@@ -102,10 +101,8 @@ class LsdEliteApp : Application(), ImageLoaderFactory {
         })
     }
 
-    /** Coil com decodificador de frames para o preview de vídeos anexados. */
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
-            .components { add(VideoFrameDecoder.Factory()) }
             .crossfade(true)
             .build()
 }
