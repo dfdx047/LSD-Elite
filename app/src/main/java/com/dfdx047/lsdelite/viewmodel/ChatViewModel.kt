@@ -77,6 +77,8 @@ data class ChatUiState(
     val liveVoiceMale: Boolean = false,
     val compacting: Boolean = false,
     val summarizedThroughId: Long? = null,
+    val crashPendingBackend: String? = null,
+    val performance: Map<Long, String> = emptyMap(),
 ) {
     val mode: ChatMode get() = model.chatMode
     val modelReady: Boolean get() = modelStatus == ModelStatus.Ready
@@ -131,12 +133,12 @@ class ChatViewModel(
     }
 
     private data class ConversationData(val conv: Conversation?, val messages: List<ChatMessage>, val folder: Folder?)
-    private data class Live(val replies: Map<Long, String>, val errors: Map<Long, String>, val isUnsupportedDevice: Boolean)
+    private data class Live(val replies: Map<Long, String>, val errors: Map<Long, String>, val isUnsupportedDevice: Boolean, val performance: Map<Long, String>)
     private data class Extras(val selected: String?, val error: String?, val notice: String?, val compacting: Boolean)
 
     val uiState: StateFlow<ChatUiState> = combine(
         combine(conversation, persisted, folder) { c, m, f -> ConversationData(c, m, f) },
-        combine(generation.replies, generation.chatErrors, generation.unsupportedDevice) { r, e, u -> Live(r, e, u) },
+        combine(generation.replies, generation.chatErrors, generation.unsupportedDevice, generation.chatPerformance) { r, e, u, p -> Live(r, e, u, p) },
         models.status,
         prefs,
         combine(selectedModelId, localError, notice, _compacting) { s, e, n, c -> Extras(s, e, n, c) },
@@ -165,13 +167,15 @@ class ChatViewModel(
             notice = if (noticeText != null) noticeText else (if (!HardwareGuard.cdspAvailable && !live.isUnsupportedDevice) container.appContext.getString(R.string.hw_cdsp_missing) else null),
             liveVoiceMale = p.liveVoiceMale,
             thinking = p.thinking,
-            isSimulated = llm.engine is SimulatedLlmEngine,
+            isSimulated = com.dfdx047.lsdelite.BuildConfig.DEBUG && llm.engine is com.dfdx047.lsdelite.ai_engine.SimulatedLlmEngine,
             hardwareSupported = HardwareGuard.isSnapdragon && !live.isUnsupportedDevice,
             unsupportedDevice = live.isUnsupportedDevice,
             userName = p.userName,
             error = conversationError,
             compacting = isCompacting,
             summarizedThroughId = data.conv?.summarizedThroughMessageId,
+            crashPendingBackend = container.pendingCrashBackend,
+            performance = live.performance,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState())
 
@@ -232,7 +236,7 @@ class ChatViewModel(
      * Com [editingMessageId], a mensagem editada e tudo depois dela são apagados antes — a
      * conversa é refeita a partir dali.
      */
-    fun send(text: String, attachment: Attachment?, editingMessageId: Long? = null): Boolean {
+    fun send(text: String, attachment: Attachment?, editingMessageId: Long? = null, overrideThinking: Boolean? = null): Boolean {
         val state = uiState.value
         val clean = text.trim()
         if (state.isGenerating || state.compacting || (clean.isEmpty() && attachment == null)) return false
@@ -259,7 +263,7 @@ class ChatViewModel(
 
             val conv = chat.conversation(convId)
             val folder = conv?.folderId?.let { chat.folder(it) }
-            val thinking = p.thinking && model.supportsThinking
+            val thinking = overrideThinking ?: (p.thinking && model.supportsThinking)
             if (!llm.isLoaded(model, thinking) && llm.engine.requiresWeights) {
                 notice.value = DeviceMemory.lowMemoryWarning(container.appContext, model)
                     ?: DeviceThermal.warning(container.appContext)
@@ -439,6 +443,19 @@ class ChatViewModel(
 
         val Factory = viewModelFactory {
             initializer { ChatViewModel(createSavedStateHandle(), appContainer()) }
+        }
+    }
+
+    fun clearCrashFlag() {
+        viewModelScope.launch {
+            com.dfdx047.lsdelite.ai_engine.CrashFallbackManager.clearPending(container.appContext)
+        }
+    }
+
+    fun setCpuBackend() {
+        viewModelScope.launch {
+            container.preferences.setComputeBackend(com.dfdx047.lsdelite.ai_engine.ComputeBackend.CPU)
+            clearCrashFlag()
         }
     }
 }

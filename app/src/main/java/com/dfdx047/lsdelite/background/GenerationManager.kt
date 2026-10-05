@@ -66,6 +66,9 @@ class GenerationManager(
     private val _chatErrors = MutableStateFlow<Map<Long, String>>(emptyMap())
     val chatErrors: StateFlow<Map<Long, String>> = _chatErrors.asStateFlow()
 
+    private val _chatPerformance = MutableStateFlow<Map<Long, String>>(emptyMap())
+    val chatPerformance: StateFlow<Map<Long, String>> = _chatPerformance.asStateFlow()
+
     private val chatJobs = ConcurrentHashMap<Long, Job>()
 
     /** Flag que indica dispositivo não suportado (CDSP ausente). */
@@ -90,6 +93,19 @@ class GenerationManager(
     private val _ongoingText = MutableStateFlow("")
     val ongoingText: StateFlow<String> = _ongoingText.asStateFlow()
 
+    fun taskStartedExternal(text: String) {
+        _ongoingText.value = text
+        _activeCount.update { it + 1 }
+    }
+
+    fun updateOngoingTextExternal(text: String) {
+        _ongoingText.value = text
+    }
+
+    fun taskFinishedExternal() {
+        _activeCount.update { (it - 1).coerceAtLeast(0) }
+    }
+
     fun isGenerating(conversationId: Long): Boolean = chatJobs[conversationId]?.isActive == true
 
     fun startChat(
@@ -113,7 +129,13 @@ class GenerationManager(
             // Quente ou em economia de bateria: menos redesenhos por segundo (medido uma vez).
             val constrained = DeviceThermal.isConstrained(appContext)
             try {
+                var firstTokenTime = 0L
+                var tokenCount = 0
+                val backendLabel = llm().engine.backendName
+
                 llm().generate(model, thinking, turns, systemPrompt).collect { delta ->
+                    if (firstTokenTime == 0L) firstTokenTime = System.currentTimeMillis()
+                    tokenCount++
                     answer.append(delta)
                     // Otimização: publicar a cada token re-renderiza o Markdown inteiro dezenas de
                     // vezes por segundo. Agrupa: ~12 atualizações/s com a tela aberta e quase
@@ -128,6 +150,19 @@ class GenerationManager(
                         lastPublish = now
                         _replies.update { it + (conversationId to answer.toString()) }
                     }
+                }
+                
+                if (firstTokenTime > 0) {
+                    val durationSeconds = (System.currentTimeMillis() - firstTokenTime) / 1000f
+                    if (durationSeconds > 0.5f) {
+                        val tps = tokenCount / durationSeconds
+                        val str = appContext.getString(R.string.perf_tokens_per_sec, tps, backendLabel)
+                        _chatPerformance.update { it + (conversationId to str) }
+                    } else {
+                        _chatPerformance.update { it - conversationId }
+                    }
+                } else {
+                    _chatPerformance.update { it - conversationId }
                 }
             } catch (e: CancellationException) {
                 // Parado pelo usuário: guarda o que já tinha saído.

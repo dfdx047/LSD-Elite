@@ -58,9 +58,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dfdx047.lsdelite.R
+import com.dfdx047.lsdelite.ui.components.SpeechLanguage
 import com.dfdx047.lsdelite.model.Role
 import com.dfdx047.lsdelite.model.splitThinking
 import com.dfdx047.lsdelite.ui.components.LiveListener
@@ -89,15 +92,11 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
     val latestPhase by rememberUpdatedState(phase)
     val latestState by rememberUpdatedState(state)
     var resumeListening by remember { mutableStateOf(false) }
-
-    // Resolve o idioma para o Modo Live a partir da preferência do app (fallback: sistema).
-    val liveLanguageTag = vm.preferences.value.selectedLanguageTag
-
     val speaker = remember {
         LiveSpeaker(context, {
             phase = LivePhase.IDLE
             resumeListening = true
-        }, languageTag = liveLanguageTag)
+        })
     }
     lateinit var listener: LiveListener
     fun startListening() {
@@ -105,6 +104,7 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
         failure = null
         heard = ""
         phase = LivePhase.LISTENING
+        speaker.stop()
         listener.start()
     }
     listener = remember {
@@ -114,18 +114,26 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
             onFinal = { text ->
                 heard = text
                 lastSpokenId = latestState.messages.lastOrNull { it.role == Role.ASSISTANT }?.id
-                phase = if (text.isNotBlank() && vm.send(text, null)) LivePhase.THINKING else LivePhase.IDLE
+                phase = if (text.isNotBlank() && vm.send(text, null, overrideThinking = false)) LivePhase.THINKING else LivePhase.IDLE
             },
             onFailure = { code ->
                 if (latestPhase == LivePhase.LISTENING) {
                     phase = LivePhase.IDLE
-                    if (code == android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
-                        code == android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
-                        failure = context.getString(R.string.live_lang_unavailable)
+                    failure = when (code) {
+                        android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                        android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+                            if (listener.lastTag.isBlank()) context.getString(R.string.live_lang_unavailable)
+                            else context.getString(R.string.speech_lang_failed, SpeechLanguage.displayName(listener.lastTag))
+                        android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> context.getString(R.string.mic_permission_denied)
+                        android.speech.SpeechRecognizer.ERROR_NETWORK,
+                        android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> context.getString(R.string.speech_error_network)
+                        android.speech.SpeechRecognizer.ERROR_NO_MATCH -> context.getString(R.string.speech_error_no_match)
+                        android.speech.SpeechRecognizer.ERROR_SERVER -> context.getString(R.string.speech_error_server)
+                        android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> context.getString(R.string.speech_error_speech_timeout)
+                        else -> context.getString(R.string.speech_error_unknown)
                     }
                 }
-            },
-            languageTag = liveLanguageTag,
+            }
         )
     }
 
@@ -160,6 +168,7 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
         if (phase == LivePhase.THINKING && !state.isGenerating && lastReply != null && lastReply.id != lastSpokenId) {
             lastSpokenId = lastReply.id
             phase = LivePhase.SPEAKING
+            listener.stop()
             speaker.speak(splitThinking(lastReply.content).answer)
         }
     }
@@ -178,13 +187,27 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
         }
     }
 
+    fun closeLive() {
+        vm.stop()
+        onClose(state.conversationId)
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             listener.destroy()
             speaker.shutdown()
         }
     }
-    BackHandler { onClose(state.conversationId) }
+
+    BackHandler { closeLive() }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        vm.stop()
+        listener.stop()
+        speaker.stop()
+        phase = LivePhase.IDLE
+        resumeListening = false
+    }
 
     val pulse = rememberInfiniteTransition(label = "live")
     val scale by pulse.animateFloat(
@@ -202,7 +225,7 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                IconButton(onClick = { onClose(state.conversationId) }) {
+                IconButton(onClick = { closeLive() }) {
                     Icon(Icons.Rounded.Close, contentDescription = null)
                 }
             }

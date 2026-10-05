@@ -31,6 +31,8 @@
 
     <!-- Visibilidade do serviço de reconhecimento de voz (Android 11+) -->
     <queries>
+        <!-- Para abrir o app Google (onde se baixam pacotes de voz offline) -->
+        <package android:name="com.google.android.googlequicksearchbox" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

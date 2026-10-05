@@ -179,8 +179,17 @@
     <string name="live_model_missing">Descarga %1$s en el chat para usar Live</string>
     <string name="live_lang_unavailable">Reconocimiento de voz no disponible para este idioma. Ve a Ajustes del sistema → Idiomas y entrada → Reconocimiento de voz en el dispositivo, y descarga el idioma que necesitas.</string>
     <string name="cpu_fallback_dialog_title">Advertencia de CPU</string>
-    <string name="cpu_fallback_dialog_body">No se pudo cargar el modelo solicitado. Es posible que la CPU del dispositivo no sea compatible con el formato GGUF o que el modelo exceda la memoria disponible. Inténtalo de nuevo con un modelo más ligero.</string>
+    <string name="cpu_fallback_dialog_text">La aplicación se cerró al cargar el modelo (%1$s). Esto suele deberse a falta de memoria.</string>
+    <string name="cpu_fallback_dialog_use_cpu">Usar CPU</string>
+    <string name="cpu_fallback_dialog_change_model">Elegir modelo menor</string>
     <string name="cpu_fallback_dialog_retry">Reintentar</string>
+    <string name="settings_compute_title">Procesamiento (avanzado)</string>
+    <string name="settings_compute_auto">Automático (recomendado, usa GPU)</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU (más lento, use si falla la GPU)</string>
+    <string name="settings_compute_npu">NPU (experimental, puede cerrar la app)</string>
+    <string name="settings_compute_active">En uso: %1$s</string>
+    <string name="settings_compute_qairt">Este modelo siempre usa la NPU</string>
     <string name="licenses_title">Licencias de terceros</string>
     <string name="licenses_desc">Modelos de IA y bibliotecas usados por la app</string>
     <string name="licenses_ai_models_section">Modelos de IA</string>
@@ -211,4 +220,14 @@
     <string name="heavy_model_continue">Continuar</string>
     <string name="heavy_model_cancel">Cancelar</string>
     <string name="dictation_open_settings">Abrir configuracin</string>
+    <string name="notif_downloading_model">Descargando modelo…</string>
+    <string name="perf_tokens_per_sec">≈%1$.0f tok/s · %2$s</string>
+    <string name="downloading_voice_pack">Descargando paquete de voz…</string>
+    <string name="permission_denied_title">Permiso denegado</string>
+    <string name="settings_speech">Voz</string>
+    <string name="settings_speech_language">Idioma de voz</string>
+    <string name="settings_speech_desc">Idioma que reconocen el micrófono y el modo Live. Automático usa el idioma del sistema.</string>
+    <string name="speech_language_auto">Automático (%1$s)</string>
+    <string name="speech_pack_instructions">No se pudo reconocer %1$s. Para descargar el paquete sin conexión: app Google → foto de perfil → Ajustes → Voz → Reconocimiento de voz sin conexión. O elige otro idioma en Ajustes → Idioma de voz.</string>
+    <string name="speech_lang_failed">No se pudo reconocer %1$s. Elige otro idioma en Ajustes → Idioma de voz.</string>
 </resources>

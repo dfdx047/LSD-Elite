@@ -47,10 +47,12 @@ data class AppPreferences(
     val liveVoiceMale: Boolean = false,
     /** Tag de idioma selecionada pelo usuário (ex: "pt", "en", "es"). Null = ainda não definido. */
     val selectedLanguageTag: String? = null,
-    /** Se o último load() de modelo crashou com um backend específico, força CPU na próxima. */
-    val forcedCpuBackend: Boolean = false,
+    /** Idioma de voz (microfone e Live): "auto" = idioma do sistema, ou uma tag como "pt-BR". */
+    val speechLanguage: String = "auto",
     /** IDs dos modelos pesados que já receberam aviso e foram confirmados pelo usuário. */
     val heavyAcked: Set<String> = emptySet(),
+    /** Backend de processamento LLM */
+    val computeBackend: com.dfdx047.lsdelite.ai_engine.ComputeBackend = com.dfdx047.lsdelite.ai_engine.ComputeBackend.AUTO,
 )
 
 class PreferencesRepository(context: Context) {
@@ -67,7 +69,8 @@ class PreferencesRepository(context: Context) {
         val THINKING = booleanPreferencesKey("thinking")
         val LIVE_MALE = booleanPreferencesKey("live_voice_male")
         val SELECTED_LANG = stringPreferencesKey("selected_language_tag")
-        val FORCED_CPU = booleanPreferencesKey("forced_cpu_backend")
+        val SPEECH_LANG = stringPreferencesKey("speech_language")
+        val COMPUTE_BACKEND = stringPreferencesKey("compute_backend")
         val IMG_NEGATIVE = stringPreferencesKey("img_negative")
         val IMG_STEPS = intPreferencesKey("img_steps")
         val IMG_GUIDANCE = floatPreferencesKey("img_guidance")
@@ -89,7 +92,8 @@ class PreferencesRepository(context: Context) {
             thinking = p[Keys.THINKING] ?: false,
             liveVoiceMale = p[Keys.LIVE_MALE] ?: false,
             selectedLanguageTag = p[Keys.SELECTED_LANG],
-            forcedCpuBackend = p[Keys.FORCED_CPU] ?: false,
+            speechLanguage = p[Keys.SPEECH_LANG] ?: "auto",
+            computeBackend = runCatching { com.dfdx047.lsdelite.ai_engine.ComputeBackend.valueOf(p[Keys.COMPUTE_BACKEND] ?: "") }.getOrDefault(com.dfdx047.lsdelite.ai_engine.ComputeBackend.AUTO),
             image = ImageSettings(
                 negativePrompt = p[Keys.IMG_NEGATIVE] ?: ImageSettings.DEFAULT_NEGATIVE,
                 steps = p[Keys.IMG_STEPS] ?: 20,
@@ -115,7 +119,8 @@ class PreferencesRepository(context: Context) {
     suspend fun setThinking(enabled: Boolean) = store.edit { it[Keys.THINKING] = enabled }
     suspend fun setLiveVoiceMale(male: Boolean) = store.edit { it[Keys.LIVE_MALE] = male }
     suspend fun setSelectedLanguage(tag: String) = store.edit { it[Keys.SELECTED_LANG] = tag.lowercase() }
-    suspend fun setForcedCpuBackend(enabled: Boolean) = store.edit { it[Keys.FORCED_CPU] = enabled }
+    suspend fun setSpeechLanguage(tag: String) = store.edit { it[Keys.SPEECH_LANG] = tag }
+    suspend fun setComputeBackend(backend: com.dfdx047.lsdelite.ai_engine.ComputeBackend) = store.edit { it[Keys.COMPUTE_BACKEND] = backend.name }
 
     suspend fun setLastModel(mode: ChatMode, modelId: String) = store.edit {
         if (mode == ChatMode.CODER) it[Keys.LAST_CODER] = modelId else it[Keys.LAST_CHAT] = modelId

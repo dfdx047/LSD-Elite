@@ -179,8 +179,17 @@
     <string name="live_model_missing">Téléchargez %1$s dans le chat pour utiliser Live</string>
     <string name="live_lang_unavailable">Reconnaissance vocale indisponible pour cette langue. Allez dans Paramètres système → Langues et saisie → Reconnaissance vocale sur l&amp;apos;appareil, puis téléchargez la langue souhaitée.</string>
     <string name="cpu_fallback_dialog_title">Mode CPU activé par sécurité</string>
-    <string name="cpu_fallback_dialog_body">La dernière fois que nous avons essayé de charger le modèle avec l\&amp;apos;accélération matérielle (NPU/GPU), une erreur inattendue est survenue. Pour éviter que cela ne se produise, nous sommes automatiquement passés en mode CPU (plus lent, mais stable).\n\nSi vous le souhaitez, vous pouvez réessayer l\&amp;apos;accélération matérielle. En cas de nouvel échec, le mode CPU sera réactivé automatiquement.</string>
+    <string name="cpu_fallback_dialog_text">L\'application a planté lors du chargement du modèle (%1$s). C\'est souvent dû à un manque de mémoire.</string>
+    <string name="cpu_fallback_dialog_use_cpu">Utiliser CPU</string>
+    <string name="cpu_fallback_dialog_change_model">Choisir un modèle plus petit</string>
     <string name="cpu_fallback_dialog_retry">Réessayer</string>
+    <string name="settings_compute_title">Traitement (avancé)</string>
+    <string name="settings_compute_auto">Automatique (recommandé, utilise le GPU)</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU (plus lent, utiliser si le GPU échoue)</string>
+    <string name="settings_compute_npu">NPU (expérimental, peut faire planter)</string>
+    <string name="settings_compute_active">En cours : %1$s</string>
+    <string name="settings_compute_qairt">Ce modèle utilise toujours le NPU</string>
     <string name="licenses_title">Licences tierces</string>
     <string name="licenses_desc">Modèles d\&amp;apos;IA et bibliothèques utilisés par l\&amp;apos;appli</string>
     <string name="licenses_models">Modèles :</string>
@@ -212,4 +221,14 @@
     <string name="heavy_model_cancel">Annuler</string>
 
     <string name="dictation_open_settings">Ouvrir les paramtres</string>
+    <string name="notif_downloading_model">Téléchargement du modèle…</string>
+    <string name="perf_tokens_per_sec">≈%1$.0f tok/s · %2$s</string>
+    <string name="downloading_voice_pack">Téléchargement du pack vocal…</string>
+    <string name="permission_denied_title">Permission refusée</string>
+    <string name="settings_speech">Voix</string>
+    <string name="settings_speech_language">Langue de la voix</string>
+    <string name="settings_speech_desc">Langue reconnue par le micro et le mode Live. Automatique utilise la langue du système.</string>
+    <string name="speech_language_auto">Automatique (%1$s)</string>
+    <string name="speech_pack_instructions">Impossible de reconnaître %1$s. Pour télécharger le pack hors ligne : app Google → photo de profil → Paramètres → Voix → Reconnaissance vocale hors connexion. Ou choisissez une autre langue dans Réglages → Langue de la voix.</string>
+    <string name="speech_lang_failed">Impossible de reconnaître %1$s. Choisissez une autre langue dans Réglages → Langue de la voix.</string>
 </resources>

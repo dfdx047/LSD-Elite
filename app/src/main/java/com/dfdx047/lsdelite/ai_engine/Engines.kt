@@ -25,7 +25,7 @@ interface LlmEngine {
     val requiresWeights: Boolean
 
     /** [thinking] só tem efeito em modelos com [AiModel.supportsThinking] (Qwen3). */
-    suspend fun load(model: AiModel, modelDir: File, thinking: Boolean)
+    suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, backend: ComputeBackend = ComputeBackend.AUTO)
     /** Emite os deltas de texto conforme os tokens são gerados. */
     fun generate(turns: List<LlmTurn>, systemPrompt: String, supportsVision: Boolean): Flow<String>
     /** Pede para o modelo parar de gerar o quanto antes. */

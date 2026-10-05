@@ -33,15 +33,17 @@ import kotlin.coroutines.suspendCoroutine
  * (que é o mesmo valor usado como [AiModel.id] no catálogo).
  */
 class GenieXLlmEngine(private val context: Context) : LlmEngine {
-    override val backendName = "GenieX (NPU/GPU Snapdragon)"
     override val isNative = true
     override val requiresWeights = true
 
     private var wrapper: LlmWrapper? = null
     private var loadedKey: String? = null
     private var loadedCtx = 0
+    private var currentBackendName = "GenieX"
 
-    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean) {
+    override val backendName: String get() = currentBackendName
+
+    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, backend: ComputeBackend) {
         HardwareGuard.requireSnapdragon()
         // Verifica CDSP ANTES de chamar o SDK — evita SIGABRT no AYN Odin 3 (CQ8725S)
         if (!HardwareGuard.cdspAvailable) {
@@ -57,26 +59,27 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
             ?: error("Modelo ${model.id} ainda não foi baixado (Ajustes → Gerenciador de modelos)")
 
         val isQairt = paths.runtime_id == "qairt"
-        // QAIRT (NPU) é fixo em tempo de compilação do bundle: n_ctx/n_gpu_layers têm que ser 0.
-        // GGUF (llama_cpp): offload total pra GPU Adreno — nunca CPU.
+        val params = mapBackendToParams(isQairt, backend)
+        
         val config = if (isQairt) {
             loadedCtx = 0
             ModelConfig(nCtx = 0, nGpuLayers = 0, enable_thinking = thinking)
         } else {
-            // Modo "pensar" (Qwen3) gera um raciocínio longo antes da resposta: mais contexto.
-            // Modelos grandes (7B/8B, ~5 GB) com contexto menor: o cache da conversa na GPU
-            // também ocupa RAM, e contexto demais é a causa mais comum de crash por memória.
             val ctx = ContextSize.forGguf(model, thinking)
             loadedCtx = ctx
-            ModelConfig(nCtx = ctx, nGpuLayers = 999, enable_thinking = thinking)
+            ModelConfig(nCtx = ctx, nGpuLayers = params.second, enable_thinking = thinking, nThreads = if (backend == ComputeBackend.CPU) 4 else 0)
         }
-        val computeUnit = if (isQairt) ComputeUnitValue.NPU.value else ComputeUnitValue.GPU.value
+        val computeUnit = params.first
 
-        // Salva flag de fallback ANTES de tentar o load() — se crashar com SIGABRT nativo,
-        // o CrashFallbackManager detectará na próxima inicialização e forçará CPU.
-        val backendName = if (isQairt) "NPU(QAIRT)" else "GPU(OpenCL)"
-        android.util.Log.d(TAG, "Load model $key with backend=$backendName")
-        CrashFallbackManager.markPendingBackend(context, backendName)
+        val bName = if (isQairt) "NPU(QAIRT)" else when(backend) {
+            ComputeBackend.CPU -> "CPU"
+            ComputeBackend.NPU -> "NPU"
+            else -> "GPU(OpenCL)"
+        }
+        currentBackendName = bName
+        
+        android.util.Log.d(TAG, "Load model $key with backend=$bName")
+        CrashFallbackManager.markPendingBackend(context, bName)
 
         try {
             val result = LlmWrapper.builder()
@@ -96,11 +99,14 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
             // Sucesso: limpa a flag imediatamente
             CrashFallbackManager.clearPendingBackend(context)
-            android.util.Log.d(TAG, "Model $key loaded successfully with backend=$backendName")
+            android.util.Log.d(TAG, "Model $key loaded successfully with backend=$bName")
         } catch (e: Throwable) {
             // Load() lançou exceção (não crashou o processo): também limpa a flag.
             android.util.Log.e(TAG, "Load failed for model $key", e)
             CrashFallbackManager.clearPendingBackend(context)
+            if (backend == ComputeBackend.NPU && !isQairt && e.message?.contains("not supported", ignoreCase = true) == true) {
+                throw LlmUnsupportedDeviceException("NPU não suportada para este modelo neste aparelho.")
+            }
             throw e
         }
     }
@@ -154,6 +160,17 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
     companion object {
         const val TAG = "GenieXLlmEngine"
+
+        /** Mapeia a escolha de backend para (ComputeUnitValue, nGpuLayers) (função pura testável) */
+        fun mapBackendToParams(isQairt: Boolean, backend: ComputeBackend): Pair<String, Int> {
+            if (isQairt) return (ComputeUnitValue.NPU.value ?: "npu") to 0
+            return when (backend) {
+                ComputeBackend.CPU -> (ComputeUnitValue.CPU.value ?: "cpu") to 0
+                ComputeBackend.NPU -> (ComputeUnitValue.NPU.value ?: "npu") to 999
+                else -> (ComputeUnitValue.GPU.value ?: "gpu") to 999
+            }
+        }
+        
         @Volatile private var initialized = false
         private val initMutex = Any()
 

@@ -4,35 +4,15 @@ import android.content.Context
 import com.dfdx047.lsdelite.data.repository.IModelRepository
 import com.dfdx047.lsdelite.model.AiModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 
-/**
- * Instancia os motores. Em Snapdragon, texto usa o GenieX (NPU/GPU, via llama.cpp ou
- * bundles QAIRT) e Imagens usa QNN. Em aparelhos não Snapdragon, a inferência é bloqueada
- * (sem fallback para CPU).
- *
- * Se uma flag de crash persistente existir (crash nativo SIGABRT na sessão anterior), o motor
- * LLM será substituído pelo Simulado — aviso ao usuário nas Configurações.
- */
 object EngineFactory {
-    private var cpuFallbackEnabled = false
-
-    /** Define se o fallback CPU está forçado (chamado por LsdEliteApp.onCreate). */
-    fun setCpuFallbackEnabled(enabled: Boolean) {
-        cpuFallbackEnabled = enabled
-        if (enabled) {
-            android.util.Log.w("EngineFactory", "CPU fallback ativado via flag persistente")
-        }
-    }
-
-    /** Verifica se o fallback CPU está ativo. */
-    fun isCpuFallbackEnabled(): Boolean = cpuFallbackEnabled
-
     fun createLlm(context: Context): LlmEngine {
-        if (cpuFallbackEnabled) {
+        if (com.dfdx047.lsdelite.BuildConfig.DEBUG && com.dfdx047.lsdelite.BuildConfig.FLAVOR == "store") {
             return SimulatedLlmEngine()
         }
         if (!HardwareGuard.isSnapdragon) return BlockedLlmEngine()
@@ -58,11 +38,13 @@ class LlmService(
     fun generate(model: AiModel, thinking: Boolean, turns: List<LlmTurn>, systemPrompt: String): Flow<String> = flow {
         mutex.withLock {
             val useThinking = thinking && model.supportsThinking
-            val key = "${model.id}#$useThinking"
+            val prefs = com.dfdx047.lsdelite.data.repository.PreferencesRepository(context).preferences.first()
+            val backend = prefs.computeBackend
+            val key = "${model.id}#$useThinking#${backend.name}"
             if (loadedKey != key) {
                 engine.unload()
                 loadedKey = null
-                engine.load(model, models.dirFor(model), useThinking)
+                engine.load(model, models.dirFor(model), useThinking, backend)
                 loadedKey = key
             }
             engine.generate(turns, systemPrompt, model.supportsVision).collect { emit(it) }
@@ -72,8 +54,10 @@ class LlmService(
     fun stop() = engine.stop()
 
     /** O modelo (com esse modo de raciocínio) já está na memória? */
-    fun isLoaded(model: AiModel, thinking: Boolean): Boolean =
-        loadedKey == "${model.id}#${thinking && model.supportsThinking}"
+    suspend fun isLoaded(model: AiModel, thinking: Boolean): Boolean {
+        val backend = com.dfdx047.lsdelite.data.repository.PreferencesRepository(context).preferences.first().computeBackend
+        return loadedKey == "${model.id}#${thinking && model.supportsThinking}#${backend.name}"
+    }
 
     /** Descarrega o modelo para liberar RAM/bateria (não interrompe geração em andamento). */
     suspend fun release() {
@@ -115,7 +99,7 @@ internal class BlockedLlmEngine : LlmEngine {
     override val backendName = "Bloqueado (SoC não Snapdragon)"
     override val isNative = true
     override val requiresWeights = true
-    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean) = HardwareGuard.requireSnapdragon()
+    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, backend: ComputeBackend) = HardwareGuard.requireSnapdragon()
     override fun generate(turns: List<LlmTurn>, systemPrompt: String, supportsVision: Boolean): Flow<String> =
         flow { HardwareGuard.requireSnapdragon() }
     override suspend fun unload() = Unit

@@ -24,7 +24,7 @@ android {
         applicationId = "com.dfdx047.lsdelite"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
+        versionCode = 5
         versionName = "1.0.0"
 
         // Apenas Snapdragon 64-bit (Adreno + Hexagon). Nenhuma ABI x86/armv7.

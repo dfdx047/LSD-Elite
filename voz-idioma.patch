@@ -1,0 +1,910 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 2909175..38bf7dd 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -31,6 +31,8 @@
+ 
+     <!-- Visibilidade do serviço de reconhecimento de voz (Android 11+) -->
+     <queries>
++        <!-- Para abrir o app Google (onde se baixam pacotes de voz offline) -->
++        <package android:name="com.google.android.googlequicksearchbox" />
+         <intent>
+             <action android:name="android.speech.RecognitionService" />
+         </intent>
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/LsdEliteApp.kt b/app/src/main/java/com/dfdx047/lsdelite/LsdEliteApp.kt
+index f0c7cd0..bb004ad 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/LsdEliteApp.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/LsdEliteApp.kt
+@@ -16,6 +16,8 @@ import com.dfdx047.lsdelite.model.ModelCatalog
+ import com.dfdx047.lsdelite.security.SignatureVerifier
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.runBlocking
+ 
+@@ -74,6 +76,13 @@ class LsdEliteApp : Application(), ImageLoaderFactory {
+         container = AppContainer(this)
+         // Auto-detect device language on first launch (after container/preferences are ready)
+         container.appScope.launch { LanguageUtils.initializeLocaleIfNeeded(this@LsdEliteApp, container.preferences) }
++        // Idioma de voz (microfone/Live): mantém o valor em memória em dia com o DataStore.
++        container.appScope.launch {
++            container.preferences.preferences
++                .map { it.speechLanguage }
++                .distinctUntilChanged()
++                .collect { com.dfdx047.lsdelite.ui.components.SpeechLanguage.set(it) }
++        }
+         container.appScope.launch { RemoteCatalog.refresh(this@LsdEliteApp, container.httpClient) }
+         // Adianta a inicialização do SDK do GenieX em background, para que o gerenciador de
+         // modelos e o primeiro load() de um modelo não paguem esse custo depois.
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/data/repository/PreferencesRepository.kt b/app/src/main/java/com/dfdx047/lsdelite/data/repository/PreferencesRepository.kt
+index 622629e..00a7941 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/data/repository/PreferencesRepository.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/data/repository/PreferencesRepository.kt
+@@ -47,6 +47,8 @@ data class AppPreferences(
+     val liveVoiceMale: Boolean = false,
+     /** Tag de idioma selecionada pelo usuário (ex: "pt", "en", "es"). Null = ainda não definido. */
+     val selectedLanguageTag: String? = null,
++    /** Idioma de voz (microfone e Live): "auto" = idioma do sistema, ou uma tag como "pt-BR". */
++    val speechLanguage: String = "auto",
+     /** Se o último load() de modelo crashou com um backend específico, força CPU na próxima. */
+     val forcedCpuBackend: Boolean = false,
+     /** IDs dos modelos pesados que já receberam aviso e foram confirmados pelo usuário. */
+@@ -68,6 +70,7 @@ class PreferencesRepository(context: Context) {
+         val LIVE_MALE = booleanPreferencesKey("live_voice_male")
+         val SELECTED_LANG = stringPreferencesKey("selected_language_tag")
+         val FORCED_CPU = booleanPreferencesKey("forced_cpu_backend")
++        val SPEECH_LANG = stringPreferencesKey("speech_language")
+         val IMG_NEGATIVE = stringPreferencesKey("img_negative")
+         val IMG_STEPS = intPreferencesKey("img_steps")
+         val IMG_GUIDANCE = floatPreferencesKey("img_guidance")
+@@ -89,6 +92,7 @@ class PreferencesRepository(context: Context) {
+             thinking = p[Keys.THINKING] ?: false,
+             liveVoiceMale = p[Keys.LIVE_MALE] ?: false,
+             selectedLanguageTag = p[Keys.SELECTED_LANG],
++            speechLanguage = p[Keys.SPEECH_LANG] ?: "auto",
+             forcedCpuBackend = p[Keys.FORCED_CPU] ?: false,
+             image = ImageSettings(
+                 negativePrompt = p[Keys.IMG_NEGATIVE] ?: ImageSettings.DEFAULT_NEGATIVE,
+@@ -115,6 +119,7 @@ class PreferencesRepository(context: Context) {
+     suspend fun setThinking(enabled: Boolean) = store.edit { it[Keys.THINKING] = enabled }
+     suspend fun setLiveVoiceMale(male: Boolean) = store.edit { it[Keys.LIVE_MALE] = male }
+     suspend fun setSelectedLanguage(tag: String) = store.edit { it[Keys.SELECTED_LANG] = tag.lowercase() }
++    suspend fun setSpeechLanguage(tag: String) = store.edit { it[Keys.SPEECH_LANG] = tag }
+     suspend fun setForcedCpuBackend(enabled: Boolean) = store.edit { it[Keys.FORCED_CPU] = enabled }
+ 
+     suspend fun setLastModel(mode: ChatMode, modelId: String) = store.edit {
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/ui/components/Inputs.kt b/app/src/main/java/com/dfdx047/lsdelite/ui/components/Inputs.kt
+index f3e6520..c71242d 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/ui/components/Inputs.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/ui/components/Inputs.kt
+@@ -14,9 +14,11 @@ import android.speech.RecognitionSupport
+ import android.speech.RecognitionSupportCallback
+ import android.speech.RecognizerIntent
+ import android.speech.SpeechRecognizer
++import android.util.Log
+ import android.widget.Toast
+ import androidx.activity.compose.rememberLauncherForActivityResult
+ import androidx.activity.result.contract.ActivityResultContracts
++import androidx.annotation.RequiresApi
+ import androidx.annotation.StringRes
+ import androidx.appcompat.app.AppCompatDelegate
+ import androidx.compose.material3.AlertDialog
+@@ -38,20 +40,18 @@ import com.dfdx047.lsdelite.model.Attachment
+ import java.util.Locale
+ import java.util.concurrent.Executors
+ 
+-/** Resolve o idioma com base na preferência do app e no sistema. */
++/**
++ * Locale usado na voz. "Automático" = idioma do SISTEMA (com região, ex.: pt-PT), não o idioma da
++ * interface do app. O usuário pode fixar outro em Configurações > Idioma de voz.
++ */
+ fun getSpeechLocale(): Locale {
+-    val appLocales = AppCompatDelegate.getApplicationLocales()
+-    val appLocale = if (!appLocales.isEmpty) appLocales[0] else null
+-    val sysLocale = android.content.res.Resources.getSystem().configuration.locales[0]
+-
+-    val lang = (appLocale ?: sysLocale).language
+-    return if (lang == sysLocale.language) {
+-        sysLocale
+-    } else {
+-        Locale.forLanguageTag(lang)
+-    }
++    val sys = android.content.res.Resources.getSystem().configuration.locales[0]
++    return SpeechLanguage.resolve(SpeechLanguage.selected, sys)
+ }
+ 
++private fun systemLocale(): Locale =
++    android.content.res.Resources.getSystem().configuration.locales[0]
++
+ /** Mapeamento errorCode -> @StringRes Int (produo). */
+ fun speechErrorResId(errorCode: Int): Int =
+     when (errorCode) {
+@@ -70,10 +70,28 @@ fun speechErrorResId(errorCode: Int): Int =
+         else -> R.string.speech_error_unknown
+     }
+ 
++/** Nome legível do código de erro do SpeechRecognizer (para logs). */
++fun speechErrorName(errorCode: Int): String = when (errorCode) {
++    SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
++    SpeechRecognizer.ERROR_NETWORK -> "ERROR_NETWORK"
++    SpeechRecognizer.ERROR_AUDIO -> "ERROR_AUDIO"
++    SpeechRecognizer.ERROR_SERVER -> "ERROR_SERVER"
++    SpeechRecognizer.ERROR_CLIENT -> "ERROR_CLIENT"
++    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "ERROR_SPEECH_TIMEOUT"
++    SpeechRecognizer.ERROR_NO_MATCH -> "ERROR_NO_MATCH"
++    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ERROR_RECOGNIZER_BUSY"
++    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "ERROR_INSUFFICIENT_PERMISSIONS"
++    SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "ERROR_TOO_MANY_REQUESTS"
++    SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> "ERROR_SERVER_DISCONNECTED"
++    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "ERROR_LANGUAGE_NOT_SUPPORTED"
++    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "ERROR_LANGUAGE_UNAVAILABLE"
++    else -> "UNKNOWN($errorCode)"
++}
++
+ /** Resultado de um erro de ditatao que a UI pode observar para exibir guidance. */
+ sealed class DictationError {
+     /** Erro de idioma: mostra dialog com instrucao de baixar o pacote offline nas configuracoes. */
+-    data class LanguagePackMissing(val resId: Int) : DictationError()
++    data class LanguagePackMissing(val resId: Int, val tag: String = "") : DictationError()
+     data class PermissionDenied(val resId: Int) : DictationError()
+ }
+ 
+@@ -91,40 +109,138 @@ fun createSmartSpeechRecognizer(context: Context, forceStandard: Boolean): Speec
+ }
+ 
+ /**
+- * Dispara o download de modelo (Android 13+) sem afetar o recognizer atual.
++ * Pergunta ao reconhecedor on-device (Android 13+) quais idiomas estão instalados e escolhe o que
++ * atende o pedido (mesma tag, ou mesmo idioma com outra região). Se não houver nenhum mas o idioma
++ * for baixável, dispara o download do pacote. Devolve o resultado na thread principal.
+  */
+-private fun checkAndTriggerModelDownload(context: Context) {
+-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+-    val downloader = try { SpeechRecognizer.createOnDeviceSpeechRecognizer(context) } catch (e: Exception) { null } ?: return
++@RequiresApi(Build.VERSION_CODES.TIRAMISU)
++internal fun queryInstalledSpeechTag(context: Context, wantedTag: String, onResult: (String?) -> Unit) {
++    val main = android.os.Handler(android.os.Looper.getMainLooper())
++    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
++        !SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
++    ) {
++        main.post { onResult(null) }
++        return
++    }
++    val probe = try {
++        SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
++    } catch (e: Exception) {
++        null
++    }
++    if (probe == null) {
++        main.post { onResult(null) }
++        return
++    }
+     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, getSpeechLocale().toLanguageTag())
++        putExtra(RecognizerIntent.EXTRA_LANGUAGE, wantedTag)
+     }
+-    downloader.checkRecognitionSupport(intent, Executors.newSingleThreadExecutor(), object : RecognitionSupportCallback {
+-        override fun onSupportResult(recognitionSupport: RecognitionSupport) {
+-            val lang = getSpeechLocale().toLanguageTag()
+-            if (!recognitionSupport.installedOnDeviceLanguages.contains(lang) &&
+-                recognitionSupport.supportedOnDeviceLanguages.contains(lang)) {
+-                android.os.Handler(android.os.Looper.getMainLooper()).post {
+-                    Toast.makeText(context, R.string.downloading_voice_pack, Toast.LENGTH_SHORT).show()
+-                    try { downloader.triggerModelDownload(intent) } catch (_: Exception) {}
+-                }
++    val executor = Executors.newSingleThreadExecutor()
++    fun finish(result: String?, keepProbeMs: Long = 0L) {
++        main.post {
++            if (keepProbeMs > 0) {
++                main.postDelayed({ runCatching { probe.destroy() } }, keepProbeMs)
+             } else {
+-                downloader.destroy()
++                runCatching { probe.destroy() }
+             }
++            executor.shutdown()
++            onResult(result)
+         }
+-        override fun onError(error: Int) {
+-            downloader.destroy()
++    }
++    try {
++        probe.checkRecognitionSupport(intent, executor, object : RecognitionSupportCallback {
++            override fun onSupportResult(recognitionSupport: RecognitionSupport) {
++                val installed = recognitionSupport.installedOnDeviceLanguages
++                val supported = recognitionSupport.supportedOnDeviceLanguages
++                Log.i(
++                    "LiveVoice",
++                    "pedido=$wantedTag instalados=$installed baixaveis=${supported.size} online=${recognitionSupport.onlineLanguages.size}",
++                )
++                val pick = SpeechLanguage.pickTag(wantedTag, installed)
++                if (pick != null) {
++                    finish(pick)
++                    return
++                }
++                val downloadable = SpeechLanguage.pickTag(wantedTag, supported)
++                if (downloadable != null) {
++                    // Não há pacote instalado, mas dá para baixar: dispara o download.
++                    val dlIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
++                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
++                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, downloadable)
++                    }
++                    main.post {
++                        Toast.makeText(context, R.string.downloading_voice_pack, Toast.LENGTH_SHORT).show()
++                        runCatching { probe.triggerModelDownload(dlIntent) }
++                    }
++                    finish(null, keepProbeMs = 60_000L)
++                } else {
++                    finish(null)
++                }
++            }
++
++            override fun onError(error: Int) {
++                Log.w("LiveVoice", "checkRecognitionSupport erro=$error")
++                finish(null)
++            }
++        })
++    } catch (e: Exception) {
++        Log.w("LiveVoice", "checkRecognitionSupport falhou: ${e.javaClass.simpleName}")
++        finish(null)
++    }
++}
++
++/**
++ * Trata erros de idioma/serviço: primeiro procura um pacote instalado do mesmo idioma; depois
++ * avança nas etapas do [SpeechPlan]. Chama [onNext] com exhausted=true quando acabaram as opções
++ * (o chamador mostra o erro) ou exhausted=false para recriar o reconhecedor e tentar de novo.
++ * Devolve false se o erro não é de idioma/serviço (o chamador trata).
++ */
++internal fun handleRecognitionFallback(
++    context: Context,
++    plan: SpeechPlan,
++    error: Int,
++    onNext: (exhausted: Boolean) -> Unit,
++): Boolean {
++    val langError = error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
++        error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
++    val serviceError = error == SpeechRecognizer.ERROR_SERVER || error == SpeechRecognizer.ERROR_NETWORK
++    if (!langError && !serviceError) return false
++
++    if (langError && !plan.triedTagSearch && plan.stage == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
++        plan.triedTagSearch = true
++        val wanted = plan.languageTag(systemLocale()) ?: systemLocale().toLanguageTag()
++        queryInstalledSpeechTag(context, wanted) { found ->
++            if (found != null && !found.equals(wanted, ignoreCase = true)) {
++                Log.i("LiveVoice", "usando pacote instalado $found no lugar de $wanted")
++                plan.tagOverride = found
++                onNext(false)
++            } else if (plan.advance()) {
++                onNext(false)
++            } else {
++                onNext(true)
++            }
+         }
+-    })
++        return true
++    }
++    // Erro de rede/servidor com o reconhecedor online já em uso: não adianta insistir.
++    if (serviceError && plan.stage >= 2) {
++        onNext(true)
++        return true
++    }
++    if (plan.advance()) onNext(false) else onNext(true)
++    return true
+ }
+ 
+ /**
+  * Voz para texto em tempo real com a API nativa [SpeechRecognizer].
+- * Em Android 13+ prefere o reconhecedor on-device (offline), coerente com a proposta do app.
++ * Tenta o reconhecedor on-device e, se o idioma não existir, procura pacote do mesmo idioma ou
++ * recorre ao reconhecedor padrão do sistema (ver [SpeechPlan]).
+  */
+ @Stable
+ class SpeechController(private val context: Context) : RecognitionListener {
++    private val tag = "LiveVoice"
++    private val plan = SpeechPlan()
++
+     var isListening by mutableStateOf(false)
+         private set
+ 
+@@ -134,20 +250,18 @@ class SpeechController(private val context: Context) : RecognitionListener {
+ 
+     internal var onText: (String) -> Unit = {}
+     private var baseText = ""
+-    private var preferOffline = true
+-    private var forceStandard = false
+ 
+     private var recognizer: SpeechRecognizer? = null
+ 
+-    private fun createRecognizer(forceStd: Boolean) {
++    private fun createRecognizer() {
+         recognizer?.destroy()
+-        recognizer = createSmartSpeechRecognizer(context, forceStd)?.also {
++        recognizer = createSmartSpeechRecognizer(context, plan.forceStandard)?.also {
+             it.setRecognitionListener(this)
+         }
+     }
+ 
+     init {
+-        createRecognizer(forceStandard)
++        createRecognizer()
+     }
+ 
+     val isAvailable: Boolean get() = recognizer != null
+@@ -157,29 +271,27 @@ class SpeechController(private val context: Context) : RecognitionListener {
+         dictationError = null
+     }
+ 
+-    fun start(currentText: String, useOffline: Boolean = true) {
++    /** Começa a ouvir. [currentText] é o texto que já está no campo. */
++    fun start(currentText: String) {
++        baseText = currentText.trimEnd()
++        // Se as configurações de idioma mudaram, a etapa pode ter sido zerada: recria o reconhecedor.
++        createRecognizer()
++        begin()
++    }
++
++    private fun begin() {
+         val r = recognizer ?: run {
+             // Sem suporte a reconhecimento de voz no dispositivo: exibe guidance.
+             Toast.makeText(context, R.string.speech_unavailable, Toast.LENGTH_SHORT).show()
+             return
+         }
+-        // Ao clicar manualmente (useOffline=true é o padrão do clique), resetamos o fallback
+-        if (useOffline && (!preferOffline || forceStandard)) {
+-            preferOffline = true
+-            forceStandard = false
+-            createRecognizer(forceStandard)
+-            start(currentText, useOffline = true)
+-            return
+-        }
+-        preferOffline = useOffline
+-        if (baseText.isEmpty() || currentText != baseText) {
+-            baseText = currentText.trimEnd()
+-        }
++        val lang = plan.languageTag(systemLocale())
++        Log.i(tag, "ditado start: idioma=${lang ?: "sistema"} etapa=${plan.stage} offline=${plan.preferOffline}")
+         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, getSpeechLocale().toLanguageTag())
++            if (lang != null) putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
++            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, plan.preferOffline)
+         }
+         r.startListening(intent)
+         isListening = true
+@@ -207,38 +319,32 @@ class SpeechController(private val context: Context) : RecognitionListener {
+ 
+     override fun onError(error: Int) {
+         isListening = false
++        Log.w(tag, "ditado erro=${speechErrorName(error)} ($error) etapa=${plan.stage} idioma=${plan.languageTag(systemLocale())}")
+         val resId = speechErrorResId(error)
+-        
+-        when (error) {
+-            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+-            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+-            SpeechRecognizer.ERROR_SERVER,
+-            SpeechRecognizer.ERROR_NETWORK -> {
+-                if (preferOffline) {
+-                    if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+-                        checkAndTriggerModelDownload(context)
+-                    }
+-                    forceStandard = true
+-                    createRecognizer(forceStd = true)
+-                    start(baseText, useOffline = false)
+-                    return
++        val handled = handleRecognitionFallback(context, plan, error) { exhausted ->
++            if (exhausted) {
++                val asked = plan.languageTag(systemLocale()) ?: systemLocale().toLanguageTag()
++                plan.resetForNextTry()
++                val isLang = error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
++                    error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
++                if (isLang) {
++                    dictationError = DictationError.LanguagePackMissing(resId, asked)
+                 } else {
+-                    if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+-                        dictationError = DictationError.LanguagePackMissing(resId)
+-                    } else {
+-                        Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
+-                    }
++                    Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
+                 }
++            } else {
++                createRecognizer()
++                begin()
+             }
+-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
++        }
++        if (handled) return
++        when (error) {
++            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                 dictationError = DictationError.PermissionDenied(resId)
+-            }
+-            else -> {
+-                // Outros erros: Toast claro informando.
+-                Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
+-            }
++            else -> Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
+         }
+     }
++
+     override fun onEndOfSpeech() {
+         isListening = false
+     }
+@@ -282,7 +388,24 @@ fun rememberVoiceInput(currentText: () -> String, onText: (String) -> Unit): Tri
+     return Triple(controller, controller.isListening, toggle)
+ }
+ 
+-/** Dialogo de erro de ditatao (pacote de idioma ausente). */
++/** Abre o lugar onde o usuário baixa pacotes de voz (app Google), com várias saídas de reserva. */
++private fun openVoicePackSettings(context: Context) {
++    val pm = context.packageManager
++    val google = "com.google.android.googlequicksearchbox"
++    val attempts = listOf<() -> Intent?>(
++        { pm.getLaunchIntentForPackage(google) },
++        { Intent(Settings.ACTION_LOCALE_SETTINGS) },
++        { Intent(Settings.ACTION_SETTINGS) },
++    )
++    for (build in attempts) {
++        val intent = runCatching { build() }.getOrNull() ?: continue
++        intent.flags = intent.flags or Intent.FLAG_ACTIVITY_NEW_TASK
++        val ok = runCatching { context.startActivity(intent) }.isSuccess
++        if (ok) return
++    }
++}
++
++/** Dialogo de erro de ditado (pacote de idioma ausente ou permissão negada). */
+ @Composable
+ fun DictationErrorDialog(
+     error: DictationError,
+@@ -293,32 +416,27 @@ fun DictationErrorDialog(
+         is DictationError.LanguagePackMissing -> R.string.speech_unavailable
+         is DictationError.PermissionDenied -> R.string.permission_denied_title
+     }
+-    val messageRes = when (error) {
+-        is DictationError.LanguagePackMissing -> error.resId
+-        is DictationError.PermissionDenied -> error.resId
++    val message = when (error) {
++        is DictationError.LanguagePackMissing -> {
++            val asked = if (error.tag.isBlank()) "" else SpeechLanguage.displayName(error.tag)
++            if (asked.isBlank()) stringResource(error.resId)
++            else stringResource(R.string.speech_pack_instructions, asked)
++        }
++        is DictationError.PermissionDenied -> stringResource(error.resId)
+     }
+-    
++
+     AlertDialog(
+         onDismissRequest = onDismiss,
+         confirmButton = {
+             TextButton(onClick = {
+                 if (error is DictationError.LanguagePackMissing) {
+-                    val intent = try {
+-                        Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+-                    } catch (_: Exception) {
+-                        try {
+-                            Intent(Settings.ACTION_SETTINGS).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+-                        } catch (_: Exception) {
+-                            null
+-                        }
+-                    }
+-                    intent?.let { context.startActivity(it) }
++                    openVoicePackSettings(context)
+                 } else {
+                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                         data = Uri.fromParts("package", context.packageName, null)
+                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                     }
+-                    context.startActivity(intent)
++                    runCatching { context.startActivity(intent) }
+                 }
+                 onDismiss()
+             }) {
+@@ -331,7 +449,7 @@ fun DictationErrorDialog(
+             }
+         },
+         title = { Text(stringResource(titleRes)) },
+-        text = { Text(stringResource(messageRes)) },
++        text = { Text(message) },
+     )
+ }
+ 
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/ui/components/LiveVoice.kt b/app/src/main/java/com/dfdx047/lsdelite/ui/components/LiveVoice.kt
+index 9001d93..f435cd1 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/ui/components/LiveVoice.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/ui/components/LiveVoice.kt
+@@ -112,10 +112,10 @@ class LiveSpeaker(
+     companion object {
+         /** Tira Markdown e blocos de código (não faz sentido ler código em voz alta). */
+         fun speakable(markdown: String): String = markdown
+-            .replace(Regex("```[\\s\\S]*?(```|$)"), " (código omitido) ")
++            .replace(Regex("```[\\s\\S]*?(```|$)"), " ")
+             .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+             .replace(Regex("[*_#`>|~]"), "")
+-            .replace(Regex("[\\p{So}\\p{C}]"), " ") // Remove emojis e caracteres de controle
++            .replace(Regex("[\\p{Cc}\\p{Cf}\\p{Cs}\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}]"), " ") // só emojis e controle (mantém ° e ™)
+             .replace(Regex("\\s+"), " ")
+             .trim()
+     }
+@@ -130,44 +130,38 @@ class LiveListener(
+ ) : RecognitionListener {
+     private val TAG = "LiveVoice"
+     private var emptyAttempts = 0
+-    private var preferOffline = true
+-    private var forceStandard = false
++    private val plan = SpeechPlan()
++
++    /** Idioma do último pedido (para a mensagem de erro na tela). */
++    @Volatile
++    var lastTag: String = ""
++        private set
+ 
+     private var recognizer: SpeechRecognizer? = null
+ 
+-    private fun createRecognizer(forceStd: Boolean) {
++    private fun createRecognizer() {
+         recognizer?.destroy()
+-        recognizer = createSmartSpeechRecognizer(context, forceStd)?.also {
++        recognizer = createSmartSpeechRecognizer(context, plan.forceStandard)?.also {
+             it.setRecognitionListener(this)
+         }
+     }
+ 
+     init {
+-        createRecognizer(forceStandard)
+-        Log.i(TAG, "LiveListener criado. On-device: ${recognizer != null}")
++        createRecognizer()
++        Log.i(TAG, "LiveListener criado. Reconhecedor: ${recognizer != null}")
+     }
+ 
+     val isAvailable: Boolean get() = recognizer != null
+ 
+-    /** Locale resolvido a partir da funcao compartilhada. */
+-    private val locale: Locale get() = getSpeechLocale()
+-
+-    fun start(useOffline: Boolean = true) {
+-        if (useOffline && (!preferOffline || forceStandard)) {
+-            preferOffline = true
+-            forceStandard = false
+-            createRecognizer(forceStandard)
+-            start(useOffline = true)
+-            return
+-        }
+-        preferOffline = useOffline
+-
+-        Log.i(TAG, "start() chamado. Locale: ${locale.toLanguageTag()}")
++    fun start() {
++        val lang = plan.languageTag(android.content.res.Resources.getSystem().configuration.locales[0])
++        lastTag = lang ?: ""
++        Log.i(TAG, "start() chamado. Locale: ${lang ?: "sistema"} etapa=${plan.stage} offline=${plan.preferOffline}")
+         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
++            if (lang != null) putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
++            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, plan.preferOffline)
+         }
+         recognizer?.startListening(intent)
+     }
+@@ -213,35 +207,17 @@ class LiveListener(
+     }
+ 
+     override fun onError(error: Int) {
+-        val errorMsg = when (error) {
+-            SpeechRecognizer.ERROR_AUDIO -> "ERROR_AUDIO"
+-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "ERROR_INSUFFICIENT_PERMISSIONS"
+-            SpeechRecognizer.ERROR_NETWORK -> "ERROR_NETWORK"
+-            SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
+-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ERROR_RECOGNIZER_BUSY"
+-            SpeechRecognizer.ERROR_SERVER -> "ERROR_SERVER"
+-            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "ERROR_SPEECH_TIMEOUT"
+-            SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "ERROR_TOO_MANY_REQUESTS"
+-            SpeechRecognizer.ERROR_CLIENT -> "ERROR_CLIENT"
+-            SpeechRecognizer.ERROR_NO_MATCH -> "ERROR_NO_MATCH"
+-            else -> "UNKNOWN($error)"
+-        }
+-        Log.e(TAG, "onError: $errorMsg (code=$error)")
+-        
+-        when (error) {
+-            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+-            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+-            SpeechRecognizer.ERROR_SERVER,
+-            SpeechRecognizer.ERROR_NETWORK -> {
+-                if (preferOffline) {
+-                    forceStandard = true
+-                    createRecognizer(forceStd = true)
+-                    start(useOffline = false)
+-                    return
+-                }
++        Log.e(TAG, "onError: ${speechErrorName(error)} (code=$error) etapa=${plan.stage} idioma=$lastTag")
++        val handled = handleRecognitionFallback(context, plan, error) { exhausted ->
++            if (exhausted) {
++                plan.resetForNextTry()
++                onFailure(error)
++            } else {
++                createRecognizer()
++                start()
+             }
+         }
+-        onFailure(error)
++        if (!handled) onFailure(error)
+     }
+ 
+     override fun onReadyForSpeech(params: Bundle?) {
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/ui/components/SpeechLanguage.kt b/app/src/main/java/com/dfdx047/lsdelite/ui/components/SpeechLanguage.kt
+new file mode 100644
+index 0000000..f118556
+--- /dev/null
++++ b/app/src/main/java/com/dfdx047/lsdelite/ui/components/SpeechLanguage.kt
+@@ -0,0 +1,97 @@
++package com.dfdx047.lsdelite.ui.components
++
++import java.util.Locale
++
++/**
++ * Idioma de VOZ (microfone e modo Live), separado do idioma da interface.
++ * "auto" = idioma do SISTEMA (quem fala costuma falar o idioma do aparelho, não o da interface).
++ */
++object SpeechLanguage {
++    const val AUTO = "auto"
++
++    /** Tags oferecidas em Configurações > Idioma de voz (além de "auto"). */
++    val tags: List<String> = listOf(
++        "pt-BR", "pt-PT", "en-US", "en-GB", "es-ES", "es-MX",
++        "fr-FR", "de-DE", "it-IT", "ja-JP", "ru-RU", "zh-CN", "hi-IN",
++    )
++
++    /** Preferência atual (atualizada pelo DataStore em LsdEliteApp). */
++    @Volatile
++    var selected: String = AUTO
++        private set
++
++    /** Aplica a preferência e zera o estado de tentativas (muda o idioma = recomeça do zero). */
++    fun set(tag: String) {
++        selected = tag
++        SpeechPlan.resetAll()
++    }
++
++    /** Função pura: qual locale usar para a voz. */
++    fun resolve(choice: String, system: Locale): Locale =
++        if (choice == AUTO || choice.isBlank()) system else Locale.forLanguageTag(choice)
++
++    /** Nome do idioma no próprio idioma (ex.: "Português (Brasil)"). */
++    fun displayName(tag: String): String {
++        val l = Locale.forLanguageTag(tag)
++        return l.getDisplayName(l).replaceFirstChar { it.uppercase(l) }
++    }
++
++    private fun norm(tag: String) = tag.replace('_', '-').lowercase(Locale.ROOT)
++
++    /**
++     * Função pura: dada a tag pedida e os idiomas disponíveis, escolhe a que atende.
++     * Mesma tag > mesmo idioma com outra região (ex.: pediu pt-PT, existe pt-BR) > null.
++     */
++    fun pickTag(wanted: String, available: Collection<String>): String? {
++        val w = norm(wanted)
++        available.firstOrNull { norm(it) == w }?.let { return it }
++        val lang = w.substringBefore('-')
++        return available.firstOrNull { norm(it).substringBefore('-') == lang }
++    }
++}
++
++/**
++ * Etapas de tentativa do reconhecedor, compartilhadas pelo ditado e pelo Live.
++ * 0 = on-device (offline); 1 = reconhecedor padrão do sistema, preferindo offline;
++ * 2 = padrão do sistema, online; 3 = padrão, deixando o sistema escolher o idioma.
++ * A etapa que funciona fica guardada enquanto o app vive.
++ */
++internal class SpeechPlan {
++    companion object {
++        @Volatile private var stickyStage = 0
++        @Volatile private var stickyTag: String? = null
++        @Volatile private var stickySearched = false
++
++        fun resetAll() {
++            stickyStage = 0
++            stickyTag = null
++            stickySearched = false
++        }
++    }
++
++    val stage: Int get() = stickyStage
++    var tagOverride: String?
++        get() = stickyTag
++        set(value) { stickyTag = value }
++    var triedTagSearch: Boolean
++        get() = stickySearched
++        set(value) { stickySearched = value }
++
++    val forceStandard: Boolean get() = stickyStage >= 1
++    val preferOffline: Boolean get() = stickyStage <= 1
++
++    /** Tag a enviar em EXTRA_LANGUAGE; null = não enviar (deixa o sistema escolher). */
++    fun languageTag(system: Locale): String? =
++        if (stickyStage >= 3) null
++        else stickyTag ?: SpeechLanguage.resolve(SpeechLanguage.selected, system).toLanguageTag()
++
++    /** Zera tudo para a próxima tentativa do usuário (depois que todas as etapas falharam). */
++    fun resetForNextTry() = resetAll()
++
++    /** Avança para a próxima etapa. Devolve false se não há mais. */
++    fun advance(): Boolean {
++        if (stickyStage >= 3) return false
++        stickyStage++
++        return true
++    }
++}
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/ui/screens/LiveScreen.kt b/app/src/main/java/com/dfdx047/lsdelite/ui/screens/LiveScreen.kt
+index af4e2e6..7dde37f 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/ui/screens/LiveScreen.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/ui/screens/LiveScreen.kt
+@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.lifecycle.viewmodel.compose.viewModel
+ import com.dfdx047.lsdelite.R
++import com.dfdx047.lsdelite.ui.components.SpeechLanguage
+ import com.dfdx047.lsdelite.model.Role
+ import com.dfdx047.lsdelite.model.splitThinking
+ import com.dfdx047.lsdelite.ui.components.LiveListener
+@@ -120,7 +121,9 @@ fun LiveScreen(onClose: (conversationId: Long?) -> Unit) {
+                     phase = LivePhase.IDLE
+                     failure = when (code) {
+                         android.speech.SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+-                        android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> context.getString(R.string.live_lang_unavailable)
++                        android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
++                            if (listener.lastTag.isBlank()) context.getString(R.string.live_lang_unavailable)
++                            else context.getString(R.string.speech_lang_failed, SpeechLanguage.displayName(listener.lastTag))
+                         android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> context.getString(R.string.mic_permission_denied)
+                         android.speech.SpeechRecognizer.ERROR_NETWORK,
+                         android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> context.getString(R.string.speech_error_network)
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/ui/screens/SettingsScreen.kt b/app/src/main/java/com/dfdx047/lsdelite/ui/screens/SettingsScreen.kt
+index a028e24..5d1b418 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/ui/screens/SettingsScreen.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/ui/screens/SettingsScreen.kt
+@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+ import androidx.lifecycle.viewmodel.compose.viewModel
+ import com.dfdx047.lsdelite.BuildConfig
+ import com.dfdx047.lsdelite.LanguageUtils
++import com.dfdx047.lsdelite.ui.components.SpeechLanguage
+ import com.dfdx047.lsdelite.R
+ import com.dfdx047.lsdelite.ai_engine.HardwareGuard
+ import com.dfdx047.lsdelite.findActivity
+@@ -186,6 +187,60 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
+             )
+         }
+ 
++        section(R.string.settings_speech)
++        item {
++            var expandedSpeech by remember { mutableStateOf(false) }
++            val systemLocale = android.content.res.Resources.getSystem().configuration.locales[0]
++            val systemLabel = SpeechLanguage.displayName(systemLocale.toLanguageTag())
++            val autoLabel = stringResource(R.string.speech_language_auto, systemLabel)
++            val currentLabel =
++                if (prefs.speechLanguage == SpeechLanguage.AUTO) autoLabel
++                else SpeechLanguage.displayName(prefs.speechLanguage)
++            ListItem(
++                headlineContent = { Text(stringResource(R.string.settings_speech_language)) },
++                supportingContent = {
++                    Column {
++                        Text(stringResource(R.string.settings_speech_desc))
++                        ExposedDropdownMenuBox(
++                            expanded = expandedSpeech,
++                            onExpandedChange = { expandedSpeech = it },
++                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
++                        ) {
++                            OutlinedTextField(
++                                value = currentLabel,
++                                onValueChange = {},
++                                readOnly = true,
++                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
++                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSpeech) },
++                            )
++                            ExposedDropdownMenu(
++                                expanded = expandedSpeech,
++                                onDismissRequest = { expandedSpeech = false },
++                            ) {
++                                DropdownMenuItem(
++                                    text = { Text(autoLabel) },
++                                    onClick = {
++                                        vm.setSpeechLanguage(SpeechLanguage.AUTO)
++                                        expandedSpeech = false
++                                    },
++                                )
++                                SpeechLanguage.tags.forEach { tag ->
++                                    DropdownMenuItem(
++                                        text = { Text(SpeechLanguage.displayName(tag)) },
++                                        onClick = {
++                                            vm.setSpeechLanguage(tag)
++                                            expandedSpeech = false
++                                        },
++                                    )
++                                }
++                            }
++                        }
++                    }
++                },
++                leadingContent = { Icon(Icons.Rounded.Language, null) },
++            )
++        }
++
+         section(R.string.settings_generation)
+         item {
+             val toggle = { enabled: Boolean ->
+@@ -341,8 +396,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
+ 
+ private fun currentLanguageIndex(): Int {
+     val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+-    val lang = if (tags.isNotEmpty()) tags.substringBefore(',') else Locale.getDefault().toLanguageTag()
+-    return if (lang.startsWith("en")) 1 else 0
++    val lang = (if (tags.isNotEmpty()) tags.substringBefore(',') else Locale.getDefault().toLanguageTag())
++        .substringBefore('-').lowercase()
++    return LanguageUtils.availableLanguages.indexOfFirst { it.tag == lang }.takeIf { it >= 0 } ?: 0
+ }
+ 
+ fun LazyListScope.section(titleRes: Int) {
+diff --git a/app/src/main/java/com/dfdx047/lsdelite/viewmodel/SettingsViewModel.kt b/app/src/main/java/com/dfdx047/lsdelite/viewmodel/SettingsViewModel.kt
+index 2c405d8..932d19e 100644
+--- a/app/src/main/java/com/dfdx047/lsdelite/viewmodel/SettingsViewModel.kt
++++ b/app/src/main/java/com/dfdx047/lsdelite/viewmodel/SettingsViewModel.kt
+@@ -70,6 +70,11 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
+         )
+     }
+ 
++    fun setSpeechLanguage(tag: String) = viewModelScope.launch {
++        com.dfdx047.lsdelite.ui.components.SpeechLanguage.set(tag)
++        prefsRepo.setSpeechLanguage(tag)
++    }
++
+     /** Desativa o fallback CPU (usuário quer tentar novamente com GPU/NPU). */
+     fun clearCpuFallback() = viewModelScope.launch {
+         // 1) Cancel any running generation before rebuilding
+diff --git a/app/src/test/java/com/dfdx047/lsdelite/ui/components/SpeechLanguageTest.kt b/app/src/test/java/com/dfdx047/lsdelite/ui/components/SpeechLanguageTest.kt
+new file mode 100644
+index 0000000..251a3a1
+--- /dev/null
++++ b/app/src/test/java/com/dfdx047/lsdelite/ui/components/SpeechLanguageTest.kt
+@@ -0,0 +1,40 @@
++package com.dfdx047.lsdelite.ui.components
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Test
++import java.util.Locale
++
++class SpeechLanguageTest {
++    @Test
++    fun pickTag_exactMatchWins() {
++        assertEquals("pt-PT", SpeechLanguage.pickTag("pt-PT", listOf("pt-BR", "pt-PT")))
++    }
++
++    @Test
++    fun pickTag_sameLanguageOtherRegion() {
++        assertEquals("pt-BR", SpeechLanguage.pickTag("pt-PT", listOf("en-US", "pt-BR")))
++    }
++
++    @Test
++    fun pickTag_noneWhenLanguageMissing() {
++        assertNull(SpeechLanguage.pickTag("en-US", listOf("pt-BR")))
++    }
++
++    @Test
++    fun pickTag_acceptsUnderscore() {
++        assertEquals("pt_BR", SpeechLanguage.pickTag("pt-BR", listOf("pt_BR")))
++    }
++
++    @Test
++    fun resolve_autoUsesSystemLocale_notAppLanguage() {
++        val system = Locale.forLanguageTag("pt-PT")
++        assertEquals("pt-PT", SpeechLanguage.resolve(SpeechLanguage.AUTO, system).toLanguageTag())
++    }
++
++    @Test
++    fun resolve_explicitTagWins() {
++        val system = Locale.forLanguageTag("pt-PT")
++        assertEquals("pt-BR", SpeechLanguage.resolve("pt-BR", system).toLanguageTag())
++    }
++}

@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dfdx047.lsdelite.BuildConfig
 import com.dfdx047.lsdelite.LanguageUtils
+import com.dfdx047.lsdelite.ui.components.SpeechLanguage
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.ai_engine.HardwareGuard
 import com.dfdx047.lsdelite.findActivity
@@ -186,6 +187,60 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
             )
         }
 
+        section(R.string.settings_speech)
+        item {
+            var expandedSpeech by remember { mutableStateOf(false) }
+            val systemLocale = android.content.res.Resources.getSystem().configuration.locales[0]
+            val systemLabel = SpeechLanguage.displayName(systemLocale.toLanguageTag())
+            val autoLabel = stringResource(R.string.speech_language_auto, systemLabel)
+            val currentLabel =
+                if (prefs.speechLanguage == SpeechLanguage.AUTO) autoLabel
+                else SpeechLanguage.displayName(prefs.speechLanguage)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_speech_language)) },
+                supportingContent = {
+                    Column {
+                        Text(stringResource(R.string.settings_speech_desc))
+                        ExposedDropdownMenuBox(
+                            expanded = expandedSpeech,
+                            onExpandedChange = { expandedSpeech = it },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = currentLabel,
+                                onValueChange = {},
+                                readOnly = true,
+                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSpeech) },
+                            )
+                            ExposedDropdownMenu(
+                                expanded = expandedSpeech,
+                                onDismissRequest = { expandedSpeech = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(autoLabel) },
+                                    onClick = {
+                                        vm.setSpeechLanguage(SpeechLanguage.AUTO)
+                                        expandedSpeech = false
+                                    },
+                                )
+                                SpeechLanguage.tags.forEach { tag ->
+                                    DropdownMenuItem(
+                                        text = { Text(SpeechLanguage.displayName(tag)) },
+                                        onClick = {
+                                            vm.setSpeechLanguage(tag)
+                                            expandedSpeech = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                leadingContent = { Icon(Icons.Rounded.Language, null) },
+            )
+        }
+
         section(R.string.settings_generation)
         item {
             val toggle = { enabled: Boolean ->
@@ -274,6 +329,49 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
             )
         }
 
+        section(R.string.settings_compute_title)
+        item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                val hw by vm.hardware.collectAsStateWithLifecycle()
+                
+                Text(
+                    text = if (hw.llmBackend.contains("QAIRT") || hw.llmBackend.contains("NPU(QAIRT)")) stringResource(R.string.settings_compute_qairt) else stringResource(R.string.settings_compute_active, hw.llmBackend),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+
+                val options = buildList {
+                    add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.AUTO to R.string.settings_compute_auto)
+                    add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.GPU to R.string.settings_compute_gpu)
+                    add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.CPU to R.string.settings_compute_cpu)
+                    if (com.dfdx047.lsdelite.ai_engine.HardwareGuard.chip.htp != null && com.dfdx047.lsdelite.ai_engine.HardwareGuard.cdspAvailable) {
+                        add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.NPU to R.string.settings_compute_npu)
+                    }
+                }
+
+                options.forEach { (backend, textRes) ->
+                    androidx.compose.foundation.layout.Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { vm.setComputeBackend(backend) }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.RadioButton(
+                            selected = prefs.computeBackend == backend,
+                            onClick = { vm.setComputeBackend(backend) }
+                        )
+                        Text(
+                            text = stringResource(textRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         section(R.string.settings_about)
         item {
             ListItem(
@@ -308,23 +406,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
         }
     }
 
-    if (showCpuFallbackDialog) {
-        AlertDialog(
-            onDismissRequest = { showCpuFallbackDialog = false },
-            title = { Text(stringResource(R.string.cpu_fallback_dialog_title)) },
-            text = { Text(stringResource(R.string.cpu_fallback_dialog_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.clearCpuFallback()
-                    showCpuFallbackDialog = false
-                }) { Text(stringResource(R.string.cpu_fallback_dialog_retry)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCpuFallbackDialog = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-
     if (editName) {
         TextInputDialog(
             title = stringResource(R.string.settings_name),
@@ -341,8 +422,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
 
 private fun currentLanguageIndex(): Int {
     val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    val lang = if (tags.isNotEmpty()) tags.substringBefore(',') else Locale.getDefault().toLanguageTag()
-    return if (lang.startsWith("en")) 1 else 0
+    val lang = (if (tags.isNotEmpty()) tags.substringBefore(',') else Locale.getDefault().toLanguageTag())
+        .substringBefore('-').lowercase()
+    return LanguageUtils.availableLanguages.indexOfFirst { it.tag == lang }.takeIf { it >= 0 } ?: 0
 }
 
 fun LazyListScope.section(titleRes: Int) {

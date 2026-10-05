@@ -64,7 +64,7 @@ class ImageViewModel(private val container: AppContainer) : ViewModel() {
             model = model,
             modelStatus = status,
             needsModel = diffusion.engine.requiresWeights && status != ModelStatus.Ready,
-            isSimulated = diffusion.engine is SimulatedDiffusionEngine,
+            isSimulated = com.dfdx047.lsdelite.BuildConfig.DEBUG && diffusion.engine is com.dfdx047.lsdelite.ai_engine.SimulatedDiffusionEngine,
             settings = settings,
             lastSeed = gen.lastSeed,
             error = gen.error,

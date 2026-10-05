@@ -167,19 +167,31 @@ fun ChatScreen(
                     ) {
                         val reversed = state.messages.asReversed()
                         val compactedId = state.summarizedThroughId
-                        itemsIndexed(reversed, key = { _, msg -> msg.id }) { _, msg ->
+                        itemsIndexed(reversed, key = { _, msg -> msg.id }) { index, msg ->
                             val canEdit = msg.role == Role.USER && msg.id > 0 && !state.isGenerating
-                            ChatBubble(
-                                msg,
-                                onEdit = if (canEdit) {
-                                    {
-                                        editing = msg
-                                        draft = msg.content
+                            Column {
+                                ChatBubble(
+                                    msg,
+                                    onEdit = if (canEdit) {
+                                        {
+                                            editing = msg
+                                            draft = msg.content
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                )
+                                if (index == 0 && msg.role == Role.ASSISTANT && !state.isGenerating) {
+                                    state.performance[state.conversationId]?.let { perfText ->
+                                        Text(
+                                            text = perfText,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 4.dp, start = 8.dp)
+                                        )
                                     }
-                                } else {
-                                    null
-                                },
-                            )
+                                }
+                            }
                             if (msg.id == compactedId) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
@@ -306,12 +318,10 @@ fun ChatScreen(
     }
 
     controller.dictationError?.let { error ->
-        if (error is DictationError.LanguagePackMissing) {
-            DictationErrorDialog(
-                error = error,
-                onDismiss = { controller.clearError() },
-            )
-        }
+        DictationErrorDialog(
+            error = error,
+            onDismiss = { controller.clearError() },
+        )
     }
 
     if (state.unsupportedDevice) {
@@ -324,6 +334,33 @@ fun ChatScreen(
             },
             title = { Text(stringResource(R.string.llm_unsupported_device_title)) },
             text = { Text(stringResource(R.string.llm_unsupported_device_message)) },
+        )
+    }
+
+    val pending = state.crashPendingBackend
+    if (pending != null) {
+        AlertDialog(
+            onDismissRequest = { vm.clearCrashFlag() },
+            title = { Text(stringResource(R.string.cpu_fallback_dialog_title)) },
+            text = { Text(stringResource(R.string.cpu_fallback_dialog_text, pending)) },
+            confirmButton = {
+                TextButton(onClick = { vm.setCpuBackend() }) {
+                    Text(stringResource(R.string.cpu_fallback_dialog_use_cpu))
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        vm.clearCrashFlag()
+                        onOpenModels()
+                    }) {
+                        Text(stringResource(R.string.cpu_fallback_dialog_change_model))
+                    }
+                    TextButton(onClick = { vm.clearCrashFlag() }) {
+                        Text(stringResource(R.string.cpu_fallback_dialog_retry))
+                    }
+                }
+            }
         )
     }
 }

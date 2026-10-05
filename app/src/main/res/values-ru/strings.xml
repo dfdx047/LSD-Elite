@@ -178,8 +178,17 @@
     <string name="live_model_missing">Скачайте %1$s в чате, чтобы использовать Live</string>
     <string name="live_lang_unavailable">Распознавание речи недоступно для этого языка. Перейдите в Настройки системы → Языки и ввод → Распознавание речи на устройстве, и загрузите нужный язык.</string>
     <string name="cpu_fallback_dialog_title">Предупреждение ЦП</string>
-    <string name="cpu_fallback_dialog_body">Запрошенная модель не может быть загружена. Возможно, процессор вашего устройства не поддерживает формат GGUF или модель превышает доступную память. Попробуйте ещё раз с более лёгкой моделью.</string>
+    <string name="cpu_fallback_dialog_text">Приложение закрылось при загрузке модели (%1$s). Обычно это связано с нехваткой памяти.</string>
+    <string name="cpu_fallback_dialog_use_cpu">Использовать CPU</string>
+    <string name="cpu_fallback_dialog_change_model">Выбрать меньшую модель</string>
     <string name="cpu_fallback_dialog_retry">Повторить</string>
+    <string name="settings_compute_title">Обработка (дополнительно)</string>
+    <string name="settings_compute_auto">Автоматически (рекомендуется, использует GPU)</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU (медленнее, используйте при сбое GPU)</string>
+    <string name="settings_compute_npu">NPU (экспериментально, может закрыть приложение)</string>
+    <string name="settings_compute_active">Используется: %1$s</string>
+    <string name="settings_compute_qairt">Эта модель всегда использует NPU</string>
     <string name="licenses_title">Лицензии третьих сторон</string>
     <string name="licenses_desc">Модели ИИ и библиотеки, используемые приложением</string>
     <string name="licenses_models">Модели:</string>
@@ -211,4 +220,14 @@
     <string name="heavy_model_cancel">Отмена</string>
 
     <string name="dictation_open_settings">Открыть настройки</string>
+    <string name="notif_downloading_model">Скачивание модели…</string>
+    <string name="perf_tokens_per_sec">≈%1$.0f tok/s · %2$s</string>
+    <string name="downloading_voice_pack">Скачивание голосового пакета…</string>
+    <string name="permission_denied_title">В доступе отказано</string>
+    <string name="settings_speech">Голос</string>
+    <string name="settings_speech_language">Язык голоса</string>
+    <string name="settings_speech_desc">Язык, который распознают микрофон и режим Live. Автоматически — язык системы.</string>
+    <string name="speech_language_auto">Автоматически (%1$s)</string>
+    <string name="speech_pack_instructions">Не удалось распознать язык: %1$s. Чтобы скачать офлайн-пакет: приложение Google → фото профиля → Настройки → Голос → Офлайн-распознавание речи. Или выберите другой язык в Настройки → Язык голоса.</string>
+    <string name="speech_lang_failed">Не удалось распознать язык: %1$s. Выберите другой язык в Настройки → Язык голоса.</string>
 </resources>

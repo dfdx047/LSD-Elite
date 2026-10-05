@@ -179,8 +179,17 @@
     <string name="live_model_missing">लाइव का उपयोग करने के लिए चैट में %1$s डाउनलोड करें</string>
     <string name="live_lang_unavailable">इस भाषा के लिए वाक् पहचान उपलब्ध नहीं है। सिस्टम सेटिंग्स → भाषाएं और इनपुट → डिवाइस पर वाक् पहचान पर जाएं, और आवश्यक भाषा डाउनलोड करें।</string>
     <string name="cpu_fallback_dialog_title">CPU चेतावनी</string>
-    <string name="cpu_fallback_dialog_body">अनुरोधित मॉडल लोड नहीं किया जा सका। हो सकता है कि आपके उपकरण की CPU GGUF प्रारूप का समर्थन न करती हो या मॉडल उपलब्ध मेमोरी से अधिक हो। हल्के मॉडल के साथ फिर से कोशिश करें।</string>
+    <string name="cpu_fallback_dialog_text">मॉडल (%1$s) लोड करते समय ऐप क्रैश हो गया। यह आमतौर पर कम मेमोरी के कारण होता है。</string>
+    <string name="cpu_fallback_dialog_use_cpu">CPU का उपयोग करें</string>
+    <string name="cpu_fallback_dialog_change_model">छोटा मॉडल चुनें</string>
     <string name="cpu_fallback_dialog_retry">पुनः प्रयास करें</string>
+    <string name="settings_compute_title">प्रोसेसिंग (उन्नत)</string>
+    <string name="settings_compute_auto">स्वचालित (अनुशंसित, GPU का उपयोग करता है)</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU (धीमा, GPU विफल होने पर उपयोग करें)</string>
+    <string name="settings_compute_npu">NPU (प्रायोगिक, ऐप क्रैश कर सकता है)</string>
+    <string name="settings_compute_active">उपयोग में: %1$s</string>
+    <string name="settings_compute_qairt">यह मॉडल हमेशा NPU का उपयोग करता है</string>
     <string name="licenses_title">थर्ड-पार्टी लाइसेंसेस</string>
     <string name="licenses_desc">एप द्वारा उपयोग किए गए AI मॉडल और लाइब्रेरी</string>
     <string name="licenses_models">मॉडल:</string>
@@ -211,4 +220,14 @@
     <string name="heavy_model_continue">जारी रखें</string>
     <string name="heavy_model_cancel">रद्द करें</string>
     <string name="dictation_open_settings">सेटिंग्स खोलें</string>
+    <string name="notif_downloading_model">मॉडल डाउनलोड हो रहा है…</string>
+    <string name="perf_tokens_per_sec">≈%1$.0f tok/s · %2$s</string>
+    <string name="downloading_voice_pack">वॉयस पैक डाउनलोड हो रहा है…</string>
+    <string name="permission_denied_title">अनुमति अस्वीकृत</string>
+    <string name="settings_speech">आवाज़</string>
+    <string name="settings_speech_language">आवाज़ की भाषा</string>
+    <string name="settings_speech_desc">माइक्रोफ़ोन और Live मोड जिस भाषा को पहचानते हैं। ऑटोमैटिक सिस्टम की भाषा इस्तेमाल करता है।</string>
+    <string name="speech_language_auto">ऑटोमैटिक (%1$s)</string>
+    <string name="speech_pack_instructions">%1$s पहचानी नहीं जा सकी। ऑफ़लाइन पैक डाउनलोड करने के लिए: Google ऐप → प्रोफ़ाइल फ़ोटो → सेटिंग्स → आवाज़ → ऑफ़लाइन वाक् पहचान। या सेटिंग्स → आवाज़ की भाषा में दूसरी भाषा चुनें।</string>
+    <string name="speech_lang_failed">%1$s पहचानी नहीं जा सकी। सेटिंग्स → आवाज़ की भाषा में दूसरी भाषा चुनें।</string>
 </resources>

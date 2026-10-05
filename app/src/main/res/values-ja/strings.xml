@@ -178,8 +178,17 @@
     <string name="live_model_missing">Liveを使用するにはチャットで%1$sをダウンロードしてください</string>
     <string name="live_lang_unavailable">この言語の音声認識は利用できません。システム設定 → 言語と入力 → デバイス上の音声認識 に移動し、必要な言語をダウンロードしてください。</string>
     <string name="cpu_fallback_dialog_title">CPUの警告</string>
-    <string name="cpu_fallback_dialog_body">要求されたモデルを読み込めませんでした。デバイスのCPUがGGUF形式をサポートしていないか、利用可能なメモリをモデルが超えている可能性があります。軽いモデルでもう一度お試しください。</string>
-    <string name="cpu_fallback_dialog_retry">再試行</string>
+    <string name="cpu_fallback_dialog_text">モデル（%1$s）の読み込み中にアプリがクラッシュしました。これは通常、メモリ不足が原因です。</string>
+    <string name="cpu_fallback_dialog_use_cpu">CPUを使用</string>
+    <string name="cpu_fallback_dialog_change_model">小さいモデルを選択</string>
+    <string name="cpu_fallback_dialog_retry">やり直す</string>
+    <string name="settings_compute_title">処理（詳細）</string>
+    <string name="settings_compute_auto">自動（推奨、GPUを使用）</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU（低速、GPU障害時に使用）</string>
+    <string name="settings_compute_npu">NPU（実験的、クラッシュする可能性あり）</string>
+    <string name="settings_compute_active">使用中：%1$s</string>
+    <string name="settings_compute_qairt">このモデルは常にNPUを使用します</string>
     <string name="licenses_title">サードパーティライセンス</string>
     <string name="licenses_desc">アプリで使用されるAIモデルとライブラリ</string>
     <string name="licenses_models">モデル：</string>
@@ -211,4 +220,14 @@
     <string name="heavy_model_cancel">キャンセル</string>
 
     <string name="dictation_open_settings">設定を開く</string>
+    <string name="notif_downloading_model">モデルをダウンロードしています…</string>
+    <string name="perf_tokens_per_sec">≈%1$.0f tok/s · %2$s</string>
+    <string name="downloading_voice_pack">音声パッケージをダウンロードしています…</string>
+    <string name="permission_denied_title">許可が拒否されました</string>
+    <string name="settings_speech">音声</string>
+    <string name="settings_speech_language">音声の言語</string>
+    <string name="settings_speech_desc">マイクとLiveモードが認識する言語です。自動はシステムの言語を使います。</string>
+    <string name="speech_language_auto">自動（%1$s）</string>
+    <string name="speech_pack_instructions">%1$sを認識できませんでした。オフラインパックをダウンロードするには：Googleアプリ → プロフィール写真 → 設定 → 音声 → オフラインの音声認識。または設定 → 音声の言語で別の言語を選んでください。</string>
+    <string name="speech_lang_failed">%1$sを認識できませんでした。設定 → 音声の言語で別の言語を選んでください。</string>
 </resources>

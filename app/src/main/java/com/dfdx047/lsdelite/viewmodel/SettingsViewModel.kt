@@ -55,7 +55,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         recommendedModel = ModelCatalog.byId(HardwareGuard.recommendedTextModelId(container.deviceRamGb))?.shortName.orEmpty(),
         imagesSupported = HardwareGuard.chip.imagesSupported,
         ramGb = container.deviceRamGb,
-        cpuFallbackActive = EngineFactory.isCpuFallbackEnabled(),
+        cpuFallbackActive = false,
     ))
     val hardware: StateFlow<HardwareInfo> = _hardware.asStateFlow()
 
@@ -63,6 +63,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setPrimaryMode(mode: ChatMode) = viewModelScope.launch { prefsRepo.setPrimaryMode(mode) }
     fun setAmoled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setAmoled(enabled) }
     fun setBackgroundGeneration(enabled: Boolean) = viewModelScope.launch { prefsRepo.setBackgroundGeneration(enabled) }
+    fun setSpeechLanguage(tag: String) = viewModelScope.launch {
+        com.dfdx047.lsdelite.ui.components.SpeechLanguage.set(tag)
+        prefsRepo.setSpeechLanguage(tag)
+    }
     fun setLanguage(tag: String) = viewModelScope.launch {
         prefsRepo.setSelectedLanguage(tag)
         androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
@@ -70,28 +74,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         )
     }
 
-    /** Desativa o fallback CPU (usuário quer tentar novamente com GPU/NPU). */
-    fun clearCpuFallback() = viewModelScope.launch {
-        // 1) Cancel any running generation before rebuilding
-        container.generation.stopChat(0L)
-
-        // 2) Clear the crash pending flag
+    fun clearCrashFlag() = viewModelScope.launch {
         CrashFallbackManager.clearPending(container.appContext)
-
-        // 3) Clear DataStore forced_cpu_backend
-        prefsRepo.setForcedCpuBackend(false)
-
-        // 4) Disable EngineFactory CPU fallback
-        EngineFactory.setCpuFallbackEnabled(false)
-
-        // 5) Rebuild the LlmService so a new real engine is created
-        container.rebuildLlmService()
-
-        // 6) Refresh hardware state
-        _hardware.value = _hardware.value.copy(
-            cpuFallbackActive = false,
-            llmBackend = container.llmService.engine.backendName,
-        )
+    }
+    
+    fun setComputeBackend(backend: com.dfdx047.lsdelite.ai_engine.ComputeBackend) = viewModelScope.launch {
+        prefsRepo.setComputeBackend(backend)
+        container.llmService.release()
     }
 
     private val _hardwareRefresh = MutableStateFlow(Unit)

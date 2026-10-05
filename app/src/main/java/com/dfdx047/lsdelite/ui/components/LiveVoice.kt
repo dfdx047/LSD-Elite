@@ -13,55 +13,6 @@ import android.speech.tts.Voice
 import android.util.Log
 import java.util.Locale
 
-/** Mapeamento de idioma → região padrão quando a tag vem sem país/região. */
-private val DEFAULT_REGION_MAP = mapOf(
-    "pt" to "PT",
-    "en" to "US",
-    "es" to "ES",
-    "fr" to "FR",
-    "de" to "DE",
-    "it" to "IT",
-    "ru" to "RU",
-    "ja" to "JP",
-    "zh" to "CN",
-    "hi" to "IN",
-)
-
-/**
- * Resolve um languageTag (que pode ser apenas o código de idioma, ex: "pt") para uma tag completa
- * com região, adequada para SpeechRecognizer e TextToSpeech.
- *
- * Regras:
- * 1. Se a tag já contém hífen/região (ex: "pt-BR"), retorna direto.
- * 2. Se o idioma da tag bater com Locale.getDefault().language, usa Locale.getDefault() inteiro
- *    (preserva a região real do aparelho quando coincide).
- * 3. Senão, procura a região padrão na tabela DEFAULT_REGION_MAP.
- * 4. Fallback final: Locale.getDefault().
- */
-private fun resolveLanguageTag(tag: String?): Locale {
-    // Se já tem região (contém "-"), tenta usar direto.
-    if (tag != null && tag.contains("-")) {
-        try { return Locale.forLanguageTag(tag) } catch (_: Exception) { /* falls through */ }
-    }
-
-    val default = Locale.getDefault()
-    val idioma = tag?.lowercase() ?: default.language
-
-    // Se o idioma bater com o do sistema E o sistema tiver uma região definida, usa o locale do dispositivo.
-    if (idioma == default.language && default.country.isNotBlank()) {
-        return default
-    }
-
-    // Região padrão por idioma (cobre tanto tag explícita quanto o idioma do sistema sem região).
-    val regiao = DEFAULT_REGION_MAP[idioma]
-    if (regiao != null) {
-        try { return Locale(idioma, regiao) } catch (_: Exception) { /* falls through */ }
-    }
-
-    // Fallback final: pelo menos o idioma correto, mesmo sem região.
-    return Locale.forLanguageTag(idioma)
-}
-
 /** Voz do modo Live. O Android não expõe o gênero da voz, então usamos pistas no nome + tom. */
 enum class LiveVoiceGender { FEMALE, MALE }
 
@@ -73,14 +24,13 @@ enum class LiveVoiceGender { FEMALE, MALE }
 class LiveSpeaker(
     context: Context,
     private val onFinished: () -> Unit,
-    private val languageTag: String? = null,
 ) {
     private var ready = false
     @Volatile private var lastUtteranceId: String? = null
     private var gender = LiveVoiceGender.FEMALE
 
-    /** Locale resolvido a partir do languageTag (ou Locale.getDefault como fallback). */
-    private val locale: Locale get() = resolveLanguageTag(languageTag)
+    /** Locale resolvido. */
+    private val locale: Locale get() = getSpeechLocale()
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
@@ -138,6 +88,10 @@ class LiveSpeaker(
             return
         }
         val clean = speakable(text)
+        if (clean.isBlank()) {
+            onFinished()
+            return
+        }
         val params = Bundle()
         // O TTS tem limite de caracteres por chamada: fala em blocos.
         val chunks = clean.chunked(TextToSpeech.getMaxSpeechInputLength() - 1)
@@ -158,9 +112,10 @@ class LiveSpeaker(
     companion object {
         /** Tira Markdown e blocos de código (não faz sentido ler código em voz alta). */
         fun speakable(markdown: String): String = markdown
-            .replace(Regex("```[\\s\\S]*?(```|$)"), " (código omitido) ")
-            .replace(Regex("\\[([^\\]]+)]\\([^)]*\\]"), "$1")
+            .replace(Regex("```[\\s\\S]*?(```|$)"), " ")
+            .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
             .replace(Regex("[*_#`>|~]"), "")
+            .replace(Regex("[\\p{Cc}\\p{Cf}\\p{Cs}\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}]"), " ") // só emojis e controle (mantém ° e ™)
             .replace(Regex("\\s+"), " ")
             .trim()
     }
@@ -168,35 +123,45 @@ class LiveSpeaker(
 
 /** Escuta uma fala completa (com resultados parciais) usando o reconhecedor do sistema. */
 class LiveListener(
-    context: Context,
+    private val context: Context,
     private val onPartial: (String) -> Unit,
     private val onFinal: (String) -> Unit,
     private val onFailure: (Int) -> Unit,
-    private val languageTag: String? = null,
 ) : RecognitionListener {
     private val TAG = "LiveVoice"
+    private var emptyAttempts = 0
+    private val plan = SpeechPlan()
 
-    private val recognizer: SpeechRecognizer? = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(context) ->
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        SpeechRecognizer.isRecognitionAvailable(context) -> SpeechRecognizer.createSpeechRecognizer(context)
-        else -> null
-    }?.also { it.setRecognitionListener(this) }.also {
-        Log.i(TAG, "LiveListener criado. On-device: ${it != null}")
+    /** Idioma do último pedido (para a mensagem de erro na tela). */
+    @Volatile
+    var lastTag: String = ""
+        private set
+
+    private var recognizer: SpeechRecognizer? = null
+
+    private fun createRecognizer() {
+        recognizer?.destroy()
+        recognizer = createSmartSpeechRecognizer(context, plan.forceStandard)?.also {
+            it.setRecognitionListener(this)
+        }
+    }
+
+    init {
+        createRecognizer()
+        Log.i(TAG, "LiveListener criado. Reconhecedor: ${recognizer != null}")
     }
 
     val isAvailable: Boolean get() = recognizer != null
 
-    /** Locale resolvido a partir do languageTag (ou Locale.getDefault como fallback). */
-    private val locale: Locale get() = resolveLanguageTag(languageTag)
-
     fun start() {
-        Log.i(TAG, "start() chamado. Locale: ${locale.toLanguageTag()}")
+        val lang = plan.languageTag(android.content.res.Resources.getSystem().configuration.locales[0])
+        lastTag = lang ?: ""
+        Log.i(TAG, "start() chamado. Locale: ${lang ?: "sistema"} etapa=${plan.stage} offline=${plan.preferOffline}")
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
+            if (lang != null) putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, plan.preferOffline)
         }
         recognizer?.startListening(intent)
     }
@@ -214,33 +179,45 @@ class LiveListener(
     private fun first(bundle: Bundle?) = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
 
     override fun onPartialResults(partialResults: Bundle?) {
-        val text = first(partialResults) ?: "vazio"
-        Log.i(TAG, "onPartialResults: $text")
-        text.let(onPartial)
+        val text = first(partialResults)
+        if (!text.isNullOrBlank()) {
+            Log.i(TAG, "onPartialResults size: ${text.length}")
+            onPartial(text)
+        }
     }
 
     override fun onResults(results: Bundle?) {
         val text = first(results).orEmpty()
-        Log.i(TAG, "onResults: '$text'")
-        onFinal(text)
+        Log.i(TAG, "onResults size: ${text.length}")
+        
+        if (text.isBlank()) {
+            emptyAttempts++
+            if (emptyAttempts >= 3) {
+                Log.w(TAG, "Too many empty attempts, failing with ERROR_NO_MATCH")
+                emptyAttempts = 0
+                onFailure(SpeechRecognizer.ERROR_NO_MATCH)
+            } else {
+                Log.i(TAG, "Empty result, retrying ($emptyAttempts/3)")
+                start() // retries
+            }
+        } else {
+            emptyAttempts = 0
+            onFinal(text)
+        }
     }
 
     override fun onError(error: Int) {
-        val errorMsg = when (error) {
-            android.speech.SpeechRecognizer.ERROR_AUDIO -> "ERROR_AUDIO"
-            android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "ERROR_INSUFFICIENT_PERMISSIONS"
-            android.speech.SpeechRecognizer.ERROR_NETWORK -> "ERROR_NETWORK"
-            android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
-            android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ERROR_RECOGNIZER_BUSY"
-            android.speech.SpeechRecognizer.ERROR_SERVER -> "ERROR_SERVER"
-            android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "ERROR_SPEECH_TIMEOUT"
-            android.speech.SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "ERROR_TOO_MANY_REQUESTS"
-            android.speech.SpeechRecognizer.ERROR_CLIENT -> "ERROR_CLIENT"
-            android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "ERROR_NO_MATCH"
-            else -> "UNKNOWN($error)"
+        Log.e(TAG, "onError: ${speechErrorName(error)} (code=$error) etapa=${plan.stage} idioma=$lastTag")
+        val handled = handleRecognitionFallback(context, plan, error) { exhausted ->
+            if (exhausted) {
+                plan.resetForNextTry()
+                onFailure(error)
+            } else {
+                createRecognizer()
+                start()
+            }
         }
-        Log.e(TAG, "onError: $errorMsg (code=$error)")
-        onFailure(error)
+        if (!handled) onFailure(error)
     }
 
     override fun onReadyForSpeech(params: Bundle?) {

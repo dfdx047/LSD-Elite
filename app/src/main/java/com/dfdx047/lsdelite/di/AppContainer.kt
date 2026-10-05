@@ -23,7 +23,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /** Injeção de dependências manual (sem Hilt para manter o build enxuto). */
-class AppContainer(context: Context) {
+class AppContainer(context: Context, val pendingCrashBackend: String? = null) {
     val appContext: Context = context.applicationContext
 
     /** Escopo que sobrevive às telas: downloads e gerações continuam ao trocar de tela. */
@@ -84,6 +84,32 @@ class AppContainer(context: Context) {
     init {
         appScope.launch {
             preferences.preferences.collect { generation.backgroundEnabled = it.backgroundGeneration }
+        }
+        appScope.launch {
+            var isDownloading = false
+            var lastUpdate = 0L
+            val strBase = appContext.getString(com.dfdx047.lsdelite.R.string.notif_downloading_model)
+            modelRepository.status.collect { statuses ->
+                val downloads = statuses.values.filterIsInstance<com.dfdx047.lsdelite.data.repository.ModelStatus.Downloading>()
+                val active = downloads.isNotEmpty()
+                
+                if (active && !isDownloading) {
+                    isDownloading = true
+                    generation.taskStartedExternal(strBase)
+                } else if (!active && isDownloading) {
+                    isDownloading = false
+                    generation.taskFinishedExternal()
+                }
+
+                if (active) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastUpdate > 2000L) {
+                        lastUpdate = now
+                        val first = downloads.first()
+                        generation.updateOngoingTextExternal("$strBase (${(first.progress * 100).toInt()}%)")
+                    }
+                }
+            }
         }
     }
 }

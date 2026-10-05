@@ -177,8 +177,17 @@
     <string name="live_model_missing">Lade %1$s im Chat, um Live zu verwenden</string>
     <string name="live_lang_unavailable">Spracherkennung für diese Sprache nicht verfügbar. Gehen Sie zu Systemeinstellungen → Sprachen &amp; Eingabe → Spracherkennung auf dem Gerät, und laden Sie die gewünschte Sprache herunter.</string>
     <string name="cpu_fallback_dialog_title">CPU-Warnung</string>
-    <string name="cpu_fallback_dialog_body">Das angeforderte Modell konnte nicht geladen werden. Die CPU Ihres Geräts unterstützt möglicherweise das GGUF-Format nicht oder das Modell überschreitet den verfügbaren Arbeitsspeicher. Versuchen Sie es erneut mit einem leichteren Modell.</string>
-    <string name="cpu_fallback_dialog_retry">Erneut versuchen</string>
+    <string name="cpu_fallback_dialog_text">Die App ist beim Laden des Modells (%1$s) abgestürzt. Dies liegt meistens an zu wenig Speicher.</string>
+    <string name="cpu_fallback_dialog_use_cpu">CPU verwenden</string>
+    <string name="cpu_fallback_dialog_change_model">Kleineres Modell wählen</string>
+    <string name="cpu_fallback_dialog_retry">Wiederholen</string>
+    <string name="settings_compute_title">Verarbeitung (erweitert)</string>
+    <string name="settings_compute_auto">Automatisch (empfohlen, nutzt GPU)</string>
+    <string name="settings_compute_gpu">GPU</string>
+    <string name="settings_compute_cpu">CPU (langsamer, nutzen wenn GPU fehlschlägt)</string>
+    <string name="settings_compute_npu">NPU (experimentell, App könnte abstürzen)</string>
+    <string name="settings_compute_active">In Verwendung: %1$s</string>
+    <string name="settings_compute_qairt">Dieses Modell nutzt immer die NPU</string>
     <string name="licenses_title">Drittanbieter-Lizenzen</string>
     <string name="licenses_desc">KI-Modelle und Bibliotheken, die von der App verwendet werden</string>
     <string name="licenses_models">Modelle:</string>
@@ -209,4 +218,14 @@
     <string name="heavy_model_continue">Fortsetzen</string>
     <string name="heavy_model_cancel">Abbrechen</string>
     <string name="dictation_open_settings">Einstellungen öffnen</string>
+    <string name="notif_downloading_model">Modell wird heruntergeladen…</string>
+    <string name="perf_tokens_per_sec">≈%1$.0f tok/s · %2$s</string>
+    <string name="downloading_voice_pack">Sprachpaket wird heruntergeladen…</string>
+    <string name="permission_denied_title">Zugriff verweigert</string>
+    <string name="settings_speech">Sprache</string>
+    <string name="settings_speech_language">Sprache der Spracheingabe</string>
+    <string name="settings_speech_desc">Sprache, die Mikrofon und Live-Modus erkennen. Automatisch nutzt die Systemsprache.</string>
+    <string name="speech_language_auto">Automatisch (%1$s)</string>
+    <string name="speech_pack_instructions">%1$s konnte nicht erkannt werden. Offline-Paket laden: Google-App → Profilbild → Einstellungen → Sprache → Offline-Spracherkennung. Oder wähle eine andere Sprache unter Einstellungen → Sprache der Spracheingabe.</string>
+    <string name="speech_lang_failed">%1$s konnte nicht erkannt werden. Wähle eine andere Sprache unter Einstellungen → Sprache der Spracheingabe.</string>
 </resources>

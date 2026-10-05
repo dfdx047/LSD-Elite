@@ -19,7 +19,7 @@ class SimulatedLlmEngine : LlmEngine {
 
     private var modelName = "Qwen 2.5"
 
-    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean) {
+    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, backend: ComputeBackend) {
         modelName = model.displayName
         delay(300) // simula o upload dos pesos para a VRAM da Adreno
     }
