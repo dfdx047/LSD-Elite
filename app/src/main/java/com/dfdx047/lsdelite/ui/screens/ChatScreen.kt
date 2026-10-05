@@ -55,6 +55,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dfdx047.lsdelite.ui.components.ChatStatusBar
+import com.dfdx047.lsdelite.ui.components.VoicePackProgress
+import com.dfdx047.lsdelite.ui.components.estimateContextTokens
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.data.repository.ModelStatus
@@ -154,6 +157,26 @@ fun ChatScreen(
                 .consumeWindowInsets(inner)
                 .imePadding(),
         ) {
+            val tpsMap by vm.chatTps.collectAsStateWithLifecycle()
+            val activeEngine by vm.activeBackend.collectAsStateWithLifecycle()
+            val cutId = state.summarizedThroughId
+            val ctxMax = com.dfdx047.lsdelite.ai_engine.ContextSize.forGguf(
+                state.model, state.thinking && state.model.supportsThinking,
+            )
+            val ctxUsed = estimateContextTokens(
+                state.summaryChars,
+                state.messages.sumOf { m -> if (cutId == null || m.id > cutId) m.content.length else 0 },
+                com.dfdx047.lsdelite.viewmodel.ChatViewModel.CHARS_PER_TOKEN,
+            )
+            ChatStatusBar(
+                used = ctxUsed,
+                max = ctxMax,
+                compactAt = (ctxMax * com.dfdx047.lsdelite.viewmodel.ChatViewModel.COMPACT_THRESHOLD_RATIO).toInt(),
+                compacting = state.compacting,
+                tokensPerSecond = tpsMap[state.conversationId],
+                engine = activeEngine,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (state.messages.isEmpty()) {
                     EmptyChat(state)
@@ -244,6 +267,7 @@ fun ChatScreen(
                         )
                     }
                 }
+                VoicePackProgress()
                 val isCoder = state.mode == ChatMode.CODER
                 val pending = attachment
                 val editingMsg = editing
@@ -337,26 +361,28 @@ fun ChatScreen(
         )
     }
 
-    val pending = state.crashPendingBackend
+    var crashDismissed by rememberSaveable { mutableStateOf(false) }
+    val dismissCrash = { crashDismissed = true; vm.clearCrashFlag() }
+    val pending = state.crashPendingBackend.takeIf { !crashDismissed }
     if (pending != null) {
         AlertDialog(
-            onDismissRequest = { vm.clearCrashFlag() },
+            onDismissRequest = { dismissCrash() },
             title = { Text(stringResource(R.string.cpu_fallback_dialog_title)) },
             text = { Text(stringResource(R.string.cpu_fallback_dialog_text, pending)) },
             confirmButton = {
-                TextButton(onClick = { vm.setCpuBackend() }) {
+                TextButton(onClick = { crashDismissed = true; vm.setCpuBackend() }) {
                     Text(stringResource(R.string.cpu_fallback_dialog_use_cpu))
                 }
             },
             dismissButton = {
                 Row {
                     TextButton(onClick = {
-                        vm.clearCrashFlag()
+                        dismissCrash()
                         onOpenModels()
                     }) {
                         Text(stringResource(R.string.cpu_fallback_dialog_change_model))
                     }
-                    TextButton(onClick = { vm.clearCrashFlag() }) {
+                    TextButton(onClick = { dismissCrash() }) {
                         Text(stringResource(R.string.cpu_fallback_dialog_retry))
                     }
                 }

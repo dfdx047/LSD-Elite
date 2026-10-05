@@ -231,4 +231,12 @@
     <string name="speech_language_auto">Automatico (%1$s)</string>
     <string name="speech_pack_instructions">Impossibile riconoscere %1$s. Per scaricare il pacchetto offline: app Google → foto profilo → Impostazioni → Voce → Riconoscimento vocale offline. Oppure scegli un\'altra lingua in Impostazioni → Lingua della voce.</string>
     <string name="speech_lang_failed">Impossibile riconoscere %1$s. Scegli un\'altra lingua in Impostazioni → Lingua della voce.</string>
+    <string name="chat_status_until_compact">%1$s alla compattazione</string>
+    <string name="chat_status_compacting">Compattazione della conversazione…</string>
+    <string name="settings_compute_none">In uso: nessun modello ancora caricato</string>
+    <string name="voice_pack_downloading">Download del pacchetto vocale (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">Download del pacchetto vocale (%1$s)…</string>
+    <string name="voice_pack_ready">Pacchetto vocale installato. Tocca il microfono per dettare.</string>
+    <string name="voice_pack_wait">Il pacchetto vocale è ancora in download, attendi…</string>
+    <string name="voice_pack_failed">Download del pacchetto vocale non riuscito. Tocca il microfono per riprovare.</string>
 </resources>

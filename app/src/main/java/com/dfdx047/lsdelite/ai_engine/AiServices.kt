@@ -12,9 +12,6 @@ import java.io.File
 
 object EngineFactory {
     fun createLlm(context: Context): LlmEngine {
-        if (com.dfdx047.lsdelite.BuildConfig.DEBUG && com.dfdx047.lsdelite.BuildConfig.FLAVOR == "store") {
-            return SimulatedLlmEngine()
-        }
         if (!HardwareGuard.isSnapdragon) return BlockedLlmEngine()
         return EngineFactoryImpl.createLlm(context)
     }

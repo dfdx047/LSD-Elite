@@ -59,6 +59,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     ))
     val hardware: StateFlow<HardwareInfo> = _hardware.asStateFlow()
 
+    /** Motor que realmente esta com o modelo carregado (vazio = nenhum). */
+    val activeBackend: StateFlow<String> get() = container.generation.activeBackend
+
     fun setUserName(name: String) = viewModelScope.launch { prefsRepo.setUserName(name) }
     fun setPrimaryMode(mode: ChatMode) = viewModelScope.launch { prefsRepo.setPrimaryMode(mode) }
     fun setAmoled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setAmoled(enabled) }
@@ -81,6 +84,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setComputeBackend(backend: com.dfdx047.lsdelite.ai_engine.ComputeBackend) = viewModelScope.launch {
         prefsRepo.setComputeBackend(backend)
         container.llmService.release()
+        container.generation.clearActiveBackend()
     }
 
     private val _hardwareRefresh = MutableStateFlow(Unit)

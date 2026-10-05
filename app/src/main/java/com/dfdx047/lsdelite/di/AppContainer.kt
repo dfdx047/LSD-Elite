@@ -23,7 +23,8 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /** Injeção de dependências manual (sem Hilt para manter o build enxuto). */
-class AppContainer(context: Context, val pendingCrashBackend: String? = null) {
+class AppContainer(context: Context, pendingCrashBackend: String? = null) {
+    @Volatile var pendingCrashBackend: String? = pendingCrashBackend
     val appContext: Context = context.applicationContext
 
     /** Escopo que sobrevive às telas: downloads e gerações continuam ao trocar de tela. */

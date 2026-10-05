@@ -230,4 +230,12 @@
     <string name="speech_language_auto">Автоматически (%1$s)</string>
     <string name="speech_pack_instructions">Не удалось распознать язык: %1$s. Чтобы скачать офлайн-пакет: приложение Google → фото профиля → Настройки → Голос → Офлайн-распознавание речи. Или выберите другой язык в Настройки → Язык голоса.</string>
     <string name="speech_lang_failed">Не удалось распознать язык: %1$s. Выберите другой язык в Настройки → Язык голоса.</string>
+    <string name="chat_status_until_compact">до сжатия: %1$s</string>
+    <string name="chat_status_compacting">Сжатие беседы…</string>
+    <string name="settings_compute_none">Используется: модель ещё не загружена</string>
+    <string name="voice_pack_downloading">Загрузка голосового пакета (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">Загрузка голосового пакета (%1$s)…</string>
+    <string name="voice_pack_ready">Голосовой пакет установлен. Нажмите на микрофон для диктовки.</string>
+    <string name="voice_pack_wait">Голосовой пакет ещё загружается, подождите…</string>
+    <string name="voice_pack_failed">Не удалось загрузить голосовой пакет. Нажмите на микрофон, чтобы повторить.</string>
 </resources>

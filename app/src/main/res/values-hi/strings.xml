@@ -230,4 +230,12 @@
     <string name="speech_language_auto">ऑटोमैटिक (%1$s)</string>
     <string name="speech_pack_instructions">%1$s पहचानी नहीं जा सकी। ऑफ़लाइन पैक डाउनलोड करने के लिए: Google ऐप → प्रोफ़ाइल फ़ोटो → सेटिंग्स → आवाज़ → ऑफ़लाइन वाक् पहचान। या सेटिंग्स → आवाज़ की भाषा में दूसरी भाषा चुनें।</string>
     <string name="speech_lang_failed">%1$s पहचानी नहीं जा सकी। सेटिंग्स → आवाज़ की भाषा में दूसरी भाषा चुनें।</string>
+    <string name="chat_status_until_compact">संक्षिप्त करने में %1$s बाकी</string>
+    <string name="chat_status_compacting">बातचीत संक्षिप्त की जा रही है…</string>
+    <string name="settings_compute_none">उपयोग में: अभी कोई मॉडल लोड नहीं है</string>
+    <string name="voice_pack_downloading">वॉइस पैक डाउनलोड हो रहा है (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">वॉइस पैक डाउनलोड हो रहा है (%1$s)…</string>
+    <string name="voice_pack_ready">वॉइस पैक इंस्टॉल हो गया। बोलकर लिखने के लिए माइक्रोफ़ोन टैप करें।</string>
+    <string name="voice_pack_wait">वॉइस पैक अभी डाउनलोड हो रहा है, कृपया प्रतीक्षा करें…</string>
+    <string name="voice_pack_failed">वॉइस पैक डाउनलोड विफल रहा। दोबारा कोशिश करने के लिए माइक्रोफ़ोन टैप करें।</string>
 </resources>

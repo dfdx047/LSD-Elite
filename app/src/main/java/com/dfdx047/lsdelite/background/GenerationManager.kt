@@ -71,6 +71,15 @@ class GenerationManager(
 
     private val chatJobs = ConcurrentHashMap<Long, Job>()
 
+    /** Velocidade (tokens/s) por chat: ao vivo durante a geracao, valor final depois. */
+    private val _chatTps = MutableStateFlow<Map<Long, Float>>(emptyMap())
+    val chatTps: StateFlow<Map<Long, Float>> = _chatTps.asStateFlow()
+
+    /** Motor que realmente carregou o modelo ("GPU(OpenCL)", "CPU", "NPU"...). Vazio = nada carregado. */
+    private val _activeBackend = MutableStateFlow("")
+    val activeBackend: StateFlow<String> = _activeBackend.asStateFlow()
+    fun clearActiveBackend() { _activeBackend.value = "" }
+
     /** Flag que indica dispositivo não suportado (CDSP ausente). */
     internal val _unsupportedDevice = MutableStateFlow(false)
     val unsupportedDevice: StateFlow<Boolean> = _unsupportedDevice.asStateFlow()
@@ -131,11 +140,24 @@ class GenerationManager(
             try {
                 var firstTokenTime = 0L
                 var tokenCount = 0
-                val backendLabel = llm().engine.backendName
+                var backendLabel = ""
+                var lastTpsUpdate = 0L
+                _chatTps.update { it - conversationId }
 
                 llm().generate(model, thinking, turns, systemPrompt).collect { delta ->
                     if (firstTokenTime == 0L) firstTokenTime = System.currentTimeMillis()
                     tokenCount++
+                    if (backendLabel.isEmpty()) {
+                        // O modelo ja carregou (chegou o 1o token): agora o nome do motor e o real.
+                        backendLabel = llm().engine.backendName
+                        _activeBackend.value = backendLabel
+                    }
+                    val nowMs = System.currentTimeMillis()
+                    if (nowMs - lastTpsUpdate >= 500L && nowMs - firstTokenTime >= 1000L) {
+                        lastTpsUpdate = nowMs
+                        val liveTps = tokenCount / ((nowMs - firstTokenTime) / 1000f)
+                        _chatTps.update { it + (conversationId to liveTps) }
+                    }
                     answer.append(delta)
                     // Otimização: publicar a cada token re-renderiza o Markdown inteiro dezenas de
                     // vezes por segundo. Agrupa: ~12 atualizações/s com a tela aberta e quase
@@ -158,6 +180,7 @@ class GenerationManager(
                         val tps = tokenCount / durationSeconds
                         val str = appContext.getString(R.string.perf_tokens_per_sec, tps, backendLabel)
                         _chatPerformance.update { it + (conversationId to str) }
+                        _chatTps.update { it + (conversationId to tps) }
                     } else {
                         _chatPerformance.update { it - conversationId }
                     }

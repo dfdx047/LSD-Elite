@@ -231,4 +231,12 @@
     <string name="speech_language_auto">Automatique (%1$s)</string>
     <string name="speech_pack_instructions">Impossible de reconnaître %1$s. Pour télécharger le pack hors ligne : app Google → photo de profil → Paramètres → Voix → Reconnaissance vocale hors connexion. Ou choisissez une autre langue dans Réglages → Langue de la voix.</string>
     <string name="speech_lang_failed">Impossible de reconnaître %1$s. Choisissez une autre langue dans Réglages → Langue de la voix.</string>
+    <string name="chat_status_until_compact">%1$s avant compactage</string>
+    <string name="chat_status_compacting">Compactage de la conversation…</string>
+    <string name="settings_compute_none">En cours : aucun modèle chargé pour l\'instant</string>
+    <string name="voice_pack_downloading">Téléchargement du pack vocal (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">Téléchargement du pack vocal (%1$s)…</string>
+    <string name="voice_pack_ready">Pack vocal installé. Touchez le micro pour dicter.</string>
+    <string name="voice_pack_wait">Le pack vocal est encore en cours de téléchargement, patientez…</string>
+    <string name="voice_pack_failed">Échec du téléchargement du pack vocal. Touchez le micro pour réessayer.</string>
 </resources>

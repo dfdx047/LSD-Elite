@@ -169,10 +169,15 @@ internal fun queryInstalledSpeechTag(context: Context, wantedTag: String, onResu
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE, downloadable)
                     }
                     main.post {
-                        Toast.makeText(context, R.string.downloading_voice_pack, Toast.LENGTH_SHORT).show()
-                        runCatching { probe.triggerModelDownload(dlIntent) }
+                        // So dispara se nao ha download em andamento deste idioma (evita o
+                        // "muitas solicitacoes" por pedidos repetidos a cada toque no microfone).
+                        if (VoicePackDownloads.begin(downloadable)) {
+                            Toast.makeText(context, R.string.downloading_voice_pack, Toast.LENGTH_SHORT).show()
+                            runCatching { VoicePackDownloads.trigger(context, probe, downloadable, dlIntent) }
+                                .onFailure { VoicePackDownloads.failed(downloadable, -2) }
+                        }
                     }
-                    finish(null, keepProbeMs = 60_000L)
+                    finish(null, keepProbeMs = 180_000L)
                 } else {
                     finish(null)
                 }
@@ -273,6 +278,10 @@ class SpeechController(private val context: Context) : RecognitionListener {
 
     /** Começa a ouvir. [currentText] é o texto que já está no campo. */
     fun start(currentText: String) {
+        if (VoicePackDownloads.isDownloadingAny()) {
+            Toast.makeText(context, R.string.voice_pack_wait, Toast.LENGTH_SHORT).show()
+            return
+        }
         baseText = currentText.trimEnd()
         // Se as configurações de idioma mudaram, a etapa pode ter sido zerada: recria o reconhecedor.
         createRecognizer()

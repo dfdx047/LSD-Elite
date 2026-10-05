@@ -230,4 +230,12 @@
     <string name="speech_language_auto">Automático (%1$s)</string>
     <string name="speech_pack_instructions">No se pudo reconocer %1$s. Para descargar el paquete sin conexión: app Google → foto de perfil → Ajustes → Voz → Reconocimiento de voz sin conexión. O elige otro idioma en Ajustes → Idioma de voz.</string>
     <string name="speech_lang_failed">No se pudo reconocer %1$s. Elige otro idioma en Ajustes → Idioma de voz.</string>
+    <string name="chat_status_until_compact">%1$s hasta compactar</string>
+    <string name="chat_status_compacting">Compactando conversación…</string>
+    <string name="settings_compute_none">En uso: ningún modelo cargado aún</string>
+    <string name="voice_pack_downloading">Descargando paquete de voz (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">Descargando paquete de voz (%1$s)…</string>
+    <string name="voice_pack_ready">Paquete de voz instalado. Toca el micrófono para dictar.</string>
+    <string name="voice_pack_wait">El paquete de voz aún se está descargando, espera…</string>
+    <string name="voice_pack_failed">Error al descargar el paquete de voz. Toca el micrófono para reintentar.</string>
 </resources>

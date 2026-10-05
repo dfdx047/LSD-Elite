@@ -333,9 +333,14 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
         item {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 val hw by vm.hardware.collectAsStateWithLifecycle()
+                val activeNow by vm.activeBackend.collectAsStateWithLifecycle()
                 
                 Text(
-                    text = if (hw.llmBackend.contains("QAIRT") || hw.llmBackend.contains("NPU(QAIRT)")) stringResource(R.string.settings_compute_qairt) else stringResource(R.string.settings_compute_active, hw.llmBackend),
+                    text = when {
+                        activeNow.isEmpty() -> stringResource(R.string.settings_compute_none)
+                        activeNow.contains("QAIRT") -> stringResource(R.string.settings_compute_qairt)
+                        else -> stringResource(R.string.settings_compute_active, com.dfdx047.lsdelite.ui.components.engineLabel(activeNow))
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 8.dp)

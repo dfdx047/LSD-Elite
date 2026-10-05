@@ -228,4 +228,12 @@
     <string name="speech_language_auto">Automatisch (%1$s)</string>
     <string name="speech_pack_instructions">%1$s konnte nicht erkannt werden. Offline-Paket laden: Google-App → Profilbild → Einstellungen → Sprache → Offline-Spracherkennung. Oder wähle eine andere Sprache unter Einstellungen → Sprache der Spracheingabe.</string>
     <string name="speech_lang_failed">%1$s konnte nicht erkannt werden. Wähle eine andere Sprache unter Einstellungen → Sprache der Spracheingabe.</string>
+    <string name="chat_status_until_compact">%1$s bis zur Komprimierung</string>
+    <string name="chat_status_compacting">Unterhaltung wird komprimiert…</string>
+    <string name="settings_compute_none">In Verwendung: noch kein Modell geladen</string>
+    <string name="voice_pack_downloading">Sprachpaket wird heruntergeladen (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">Sprachpaket wird heruntergeladen (%1$s)…</string>
+    <string name="voice_pack_ready">Sprachpaket installiert. Tippe auf das Mikrofon zum Diktieren.</string>
+    <string name="voice_pack_wait">Das Sprachpaket wird noch heruntergeladen, bitte warten…</string>
+    <string name="voice_pack_failed">Download des Sprachpakets fehlgeschlagen. Tippe auf das Mikrofon, um es erneut zu versuchen.</string>
 </resources>

@@ -230,4 +230,12 @@
     <string name="speech_language_auto">自动（%1$s）</string>
     <string name="speech_pack_instructions">无法识别 %1$s。下载离线语音包：Google 应用 → 头像 → 设置 → 语音 → 离线语音识别。或在设置 → 语音语言中选择其他语言。</string>
     <string name="speech_lang_failed">无法识别 %1$s。请在设置 → 语音语言中选择其他语言。</string>
+    <string name="chat_status_until_compact">距离压缩还有 %1$s</string>
+    <string name="chat_status_compacting">正在压缩对话…</string>
+    <string name="settings_compute_none">使用中：尚未加载模型</string>
+    <string name="voice_pack_downloading">正在下载语音包（%1$s）… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">正在下载语音包（%1$s）…</string>
+    <string name="voice_pack_ready">语音包已安装。点击麦克风即可听写。</string>
+    <string name="voice_pack_wait">语音包仍在下载，请稍候…</string>
+    <string name="voice_pack_failed">语音包下载失败。点击麦克风重试。</string>
 </resources>

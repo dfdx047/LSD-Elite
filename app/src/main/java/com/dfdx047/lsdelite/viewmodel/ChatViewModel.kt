@@ -77,6 +77,7 @@ data class ChatUiState(
     val liveVoiceMale: Boolean = false,
     val compacting: Boolean = false,
     val summarizedThroughId: Long? = null,
+    val summaryChars: Int = 0,
     val crashPendingBackend: String? = null,
     val performance: Map<Long, String> = emptyMap(),
 ) {
@@ -174,6 +175,7 @@ class ChatViewModel(
             error = conversationError,
             compacting = isCompacting,
             summarizedThroughId = data.conv?.summarizedThroughMessageId,
+            summaryChars = data.conv?.summary?.length ?: 0,
             crashPendingBackend = container.pendingCrashBackend,
             performance = live.performance,
         )
@@ -430,8 +432,8 @@ class ChatViewModel(
         const val ARG_FOLDER = "folderId"
         private const val LIVE_ID = -1L
         private const val MAX_HISTORY = 12
-        private const val COMPACT_THRESHOLD_RATIO = 0.5
-        private const val CHARS_PER_TOKEN = 3
+        const val COMPACT_THRESHOLD_RATIO = 0.5
+        const val CHARS_PER_TOKEN = 3
         private const val TAG = "AutoCompact"
         private const val COMPACT_MIN_KEEP = 2
         private const val COMPACT_KEEP_RECENT = 6
@@ -446,7 +448,12 @@ class ChatViewModel(
         }
     }
 
+    /** Velocidade por chat e motor ativo, para a barra de status do topo. */
+    val chatTps: StateFlow<Map<Long, Float>> get() = generation.chatTps
+    val activeBackend: StateFlow<String> get() = generation.activeBackend
+
     fun clearCrashFlag() {
+        container.pendingCrashBackend = null
         viewModelScope.launch {
             com.dfdx047.lsdelite.ai_engine.CrashFallbackManager.clearPending(container.appContext)
         }

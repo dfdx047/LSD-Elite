@@ -232,4 +232,12 @@ n    <string name="onboarding_language_title">Choose a language</string>
     <string name="speech_language_auto">Automatic (%1$s)</string>
     <string name="speech_pack_instructions">Could not recognize %1$s. To download the offline pack: Google app → profile picture → Settings → Voice → Offline speech recognition. Or pick another language in Settings → Voice language.</string>
     <string name="speech_lang_failed">Could not recognize %1$s. Pick another language in Settings → Voice language.</string>
+    <string name="chat_status_until_compact">%1$s until compaction</string>
+    <string name="chat_status_compacting">Compacting conversation…</string>
+    <string name="settings_compute_none">In use: no model loaded yet</string>
+    <string name="voice_pack_downloading">Downloading voice pack (%1$s)… %2$d%%</string>
+    <string name="voice_pack_downloading_indeterminate">Downloading voice pack (%1$s)…</string>
+    <string name="voice_pack_ready">Voice pack installed. Tap the microphone to dictate.</string>
+    <string name="voice_pack_wait">The voice pack is still downloading, please wait…</string>
+    <string name="voice_pack_failed">Voice pack download failed. Tap the microphone to try again.</string>
 </resources>
