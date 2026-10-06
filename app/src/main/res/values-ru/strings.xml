@@ -208,9 +208,9 @@
     <string name="model_channel_latest">Новый · свежая версия (меньше протестирована)</string>
     <string name="composing_chat">Сжатие чата…</string>
     <string name="chat_compacted_here">Чат сжат до этого места</string>
-    <string name="llm_unsupported_device_title">Локальные модели недоступны</string>
-    <string name="llm_unsupported_device_message">Это устройство не предоставляет доступ к DSP Hexagon (CDSP), и локальный SDK ИИ не может запуститься. Обновите прошивку или попробуйте другое устройство.</string>
-    <string name="hw_cdsp_missing">Это устройство не предоставляет доступ к Hexagon (CDSP). Локальные модели не могут быть загружены с этой прошивкой.</string>
+    <string name="llm_unsupported_device_title">Нет NPU: работа на CPU</string>
+    <string name="llm_unsupported_device_message">Это устройство не предоставляет NPU Hexagon (CDSP). Модели GGUF работают на CPU, медленнее; модели QAIRT (NPU) здесь не работают.</string>
+    <string name="hw_cdsp_missing">На этом устройстве нет доступного NPU Hexagon: модели работают на CPU (медленнее).</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">Тяжёлый для этого чипа</string>

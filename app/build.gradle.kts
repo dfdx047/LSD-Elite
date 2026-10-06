@@ -16,6 +16,10 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
+    if (project.hasProperty("noHexagon")) {
+        sourceSets.getByName("main").jniLibs.srcDir("src/nohex/jniLibs")
+    }
+
     namespace = "com.dfdx047.lsdelite"
     compileSdk = 36
     ndkVersion = "27.3.13750724"

@@ -209,9 +209,9 @@
     <string name="model_channel_latest">Nuevo · versión reciente (menos probada)</string>
     <string name="composing_chat">Comprimiendo chat…</string>
     <string name="chat_compacted_here">Chat comprimido hasta aquí</string>
-    <string name="llm_unsupported_device_title">Modelos locales no disponibles</string>
-    <string name="llm_unsupported_device_message">Este dispositivo no expone el DSP Hexagon (CDSP) y el SDK de IA local no puede iniciarse. Actualice el firmware o use otro dispositivo.</string>
-    <string name="hw_cdsp_missing">Este dispositivo no expone el Hexagon (CDSP). Los modelos locales no se pueden cargar con este firmware.</string>
+    <string name="llm_unsupported_device_title">Sin NPU: ejecutando en CPU</string>
+    <string name="llm_unsupported_device_message">Este dispositivo no expone la NPU Hexagon (CDSP). Los modelos GGUF se ejecutan en la CPU, más despacio; los modelos QAIRT (NPU) no funcionan aquí.</string>
+    <string name="hw_cdsp_missing">Este dispositivo no tiene NPU Hexagon accesible: los modelos se ejecutan en la CPU (más lento).</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">Pesado para este chip</string>

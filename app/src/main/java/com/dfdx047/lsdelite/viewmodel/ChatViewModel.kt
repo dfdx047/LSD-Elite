@@ -165,7 +165,7 @@ class ChatViewModel(
                 ModelOption(it, statuses[it.id] ?: ModelStatus.NotDownloaded, container.deviceRamGb, it.id in recommendedIds)
             },
             untestedChip = HardwareGuard.untestedWarning,
-            notice = if (noticeText != null) noticeText else (if (!HardwareGuard.cdspAvailable && !live.isUnsupportedDevice) container.appContext.getString(R.string.hw_cdsp_missing) else null),
+            notice = if (noticeText != null) noticeText.ifBlank { null } else (if (!HardwareGuard.cdspAvailable && !live.isUnsupportedDevice) container.appContext.getString(R.string.hw_cdsp_missing) else null),
             liveVoiceMale = p.liveVoiceMale,
             thinking = p.thinking,
             isSimulated = com.dfdx047.lsdelite.BuildConfig.DEBUG && llm.engine is com.dfdx047.lsdelite.ai_engine.SimulatedLlmEngine,
@@ -222,7 +222,8 @@ class ChatViewModel(
     }
 
     fun dismissNotice() {
-        notice.value = null
+        // "" = dispensado (evita que o aviso derivado de CDSP reapareça)
+        notice.value = ""
     }
 
     fun dismissUnsupportedDevice() {

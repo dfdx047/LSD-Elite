@@ -209,9 +209,9 @@
     <string name="model_channel_latest">Nouveau · version récente (moins testée)</string>
     <string name="composing_chat">Compression du chat…</string>
     <string name="chat_compacted_here">Chat compressé jusqu\'ici</string>
-    <string name="llm_unsupported_device_title">Modèles locaux indisponibles</string>
-    <string name="llm_unsupported_device_message">Cet appareil n\'expose pas le DSP Hexagon (CDSP) et le SDK d\'IA locale ne peut pas démarrer. Mettez à jour le micrologiciel ou essayez un autre appareil.</string>
-    <string name="hw_cdsp_missing">Cet appareil n\'expose pas le Hexagon (CDSP). Les modèles locaux ne peuvent pas être chargés avec ce micrologiciel.</string>
+    <string name="llm_unsupported_device_title">Pas de NPU : exécution sur CPU</string>
+    <string name="llm_unsupported_device_message">Cet appareil n\'expose pas le NPU Hexagon (CDSP). Les modèles GGUF tournent sur le CPU, plus lentement ; les modèles QAIRT (NPU) ne fonctionnent pas ici.</string>
+    <string name="hw_cdsp_missing">Cet appareil n\'a pas de NPU Hexagon accessible : les modèles tournent sur le CPU (plus lent).</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">Lourd pour cette puce</string>

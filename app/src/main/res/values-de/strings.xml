@@ -207,9 +207,9 @@
     <string name="model_channel_latest">Neu · aktuelle Version (weniger getestet)</string>
     <string name="composing_chat">Chat wird komprimiert…</string>
     <string name="chat_compacted_here">Chat hier komprimiert</string>
-    <string name="llm_unsupported_device_title">Lokale Modelle nicht verfügbar</string>
-    <string name="llm_unsupported_device_message">Dieses Gerät bietet keinen Hexagon-DSP (CDSP) an und das lokale KI-SDK kann nicht starten. Aktualisieren Sie die Firmware oder verwenden Sie ein anderes Gerät.</string>
-    <string name="hw_cdsp_missing">Dieses Gerät bietet keinen Hexagon (CDSP) an. Lokale Modelle können mit dieser Firmware nicht geladen werden.</string>
+    <string name="llm_unsupported_device_title">Keine NPU: Ausführung auf der CPU</string>
+    <string name="llm_unsupported_device_message">Dieses Gerät stellt die Hexagon-NPU (CDSP) nicht bereit. GGUF-Modelle laufen langsamer auf der CPU; QAIRT-Modelle (NPU) funktionieren hier nicht.</string>
+    <string name="hw_cdsp_missing">Dieses Gerät hat keine zugängliche Hexagon-NPU: Modelle laufen auf der CPU (langsamer).</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">Schwer für diesen Chip</string>

@@ -43,11 +43,15 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
     override val backendName: String get() = currentBackendName
 
-    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, backend: ComputeBackend) {
+    override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, requestedBackend: ComputeBackend) {
         HardwareGuard.requireSnapdragon()
-        // Verifica CDSP ANTES de chamar o SDK — evita SIGABRT no AYN Odin 3 (CQ8725S)
+        // Sem NPU Hexagon acessivel (ex.: AYN Odin 3) o app NAO bloqueia: cai para CPU.
+        // Antes isso causava SIGABRT no backend ggml-hex, por isso GPU/NPU ficam fora nesses aparelhos.
+        val backend = if (!HardwareGuard.cdspAvailable &&
+            (requestedBackend == ComputeBackend.AUTO || requestedBackend == ComputeBackend.NPU))
+            ComputeBackend.CPU else requestedBackend
         if (!HardwareGuard.cdspAvailable) {
-            throw LlmUnsupportedDeviceException("cdsp_missing")
+            runCatching { android.system.Os.setenv("GGML_HEXAGON_NDEV", "0", true) }
         }
         ensureSdkInitialized(context)
 
@@ -59,6 +63,9 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
             ?: error("Modelo ${model.id} ainda não foi baixado (Ajustes → Gerenciador de modelos)")
 
         val isQairt = paths.runtime_id == "qairt"
+        if (isQairt && !HardwareGuard.cdspAvailable) {
+            throw LlmUnsupportedDeviceException("cdsp_missing")
+        }
         val params = mapBackendToParams(isQairt, backend)
         
         val config = if (isQairt) {

@@ -209,9 +209,9 @@
     <string name="model_channel_latest">最新 · 较新版本（测试较少）</string>
     <string name="composing_chat">正在压缩聊天…</string>
     <string name="chat_compacted_here">聊天已压缩至此</string>
-    <string name="llm_unsupported_device_title">本地模型不可用</string>
-    <string name="llm_unsupported_device_message">此设备未提供 Hexagon DSP（CDSP），本地 AI SDK 无法启动。请更新固件或尝试其他设备。</string>
-    <string name="hw_cdsp_missing">此设备未提供 Hexagon（CDSP）。使用此固件无法加载本地模型。</string>
+    <string name="llm_unsupported_device_title">无 NPU：使用 CPU 运行</string>
+    <string name="llm_unsupported_device_message">此设备未提供 Hexagon NPU（CDSP）。GGUF 模型将在 CPU 上较慢地运行；QAIRT（NPU）模型在此无法使用。</string>
+    <string name="hw_cdsp_missing">此设备没有可用的 Hexagon NPU：模型将在 CPU 上运行（较慢）。</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">此芯片运行吃力</string>

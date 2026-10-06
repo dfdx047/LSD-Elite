@@ -214,9 +214,9 @@
     <string name="crash_fallback_cpu">Aceleração por hardware foi desativada devido a uma falha anterior. O app usará o modo CPU (mais lento, mas estável). Para reativar a aceleração por hardware, limpe os dados do app nas Configurações.</string>
     <string name="composing_chat">Compactando conversa…</string>
     <string name="chat_compacted_here">Conversa compactada até aqui</string>
-    <string name="llm_unsupported_device_title">Modelos locais indisponíveis</string>
-    <string name="llm_unsupported_device_message">Este aparelho não expõe o DSP Hexagon (CDSP) e o SDK de IA local não consegue iniciar. Atualize o firmware ou use outro aparelho.</string>
-    <string name="hw_cdsp_missing">Este dispositivo não expõe o Hexagon (CDSP). Os modelos locais não podem ser carregados com este firmware.</string>
+    <string name="llm_unsupported_device_title">Sem NPU: rodando na CPU</string>
+    <string name="llm_unsupported_device_message">Este aparelho não expõe a NPU Hexagon (CDSP). Os modelos GGUF rodam na CPU, mais devagar; modelos QAIRT (NPU) não funcionam aqui.</string>
+    <string name="hw_cdsp_missing">Este aparelho não tem NPU Hexagon acessível: os modelos rodam na CPU (mais lento).</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">Pesado para este chip</string>

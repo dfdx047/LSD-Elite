@@ -211,9 +211,9 @@ n    <string name="onboarding_language_title">Choose a language</string>
     <string name="crash_fallback_cpu">Hardware acceleration was disabled due to a previous crash. The app will use CPU mode (slower but stable). To re-enable hardware acceleration, clear the app data in Settings.</string>
     <string name="composing_chat">Compressing chat…</string>
     <string name="chat_compacted_here">Chat compressed up to here</string>
-    <string name="llm_unsupported_device_title">Local models unavailable</string>
-    <string name="llm_unsupported_device_message">This device does not expose the Hexagon DSP (CDSP) and the local AI SDK cannot start. Update firmware or try another device.</string>
-    <string name="hw_cdsp_missing">This device does not expose the Hexagon (CDSP). Local models cannot be loaded with this firmware.</string>
+    <string name="llm_unsupported_device_title">No NPU: running on CPU</string>
+    <string name="llm_unsupported_device_message">This device does not expose the Hexagon NPU (CDSP). GGUF models run on the CPU, more slowly; QAIRT (NPU) models do not work here.</string>
+    <string name="hw_cdsp_missing">This device has no accessible Hexagon NPU: models run on the CPU (slower).</string>
 
     <!-- Heavy model warning on chips below 8 Elite -->
     <string name="heavy_model_badge">Heavy for this chip</string>
