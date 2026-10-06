@@ -8,6 +8,9 @@ import com.dfdx047.lsdelite.model.AiModel
  * real sem duplicar a fórmula. Bundles QAIRT (NPU) têm nCtx fixo em tempo de compilação do
  * bundle (não configurável em runtime) — [QAIRT_FALLBACK] é só uma referência conservadora
  * usada pelo auto-compact nesse caso, não afeta o carregamento real do modelo.
+ *
+ * O usuario pode fixar o contexto em Ajustes (por chat ou para todos) ([InferenceSettingsStore]); essa
+ * escolha vale aqui, entao a barra de status, o auto-compact e o carregamento usam o mesmo numero.
  */
 object ContextSize {
     /** Modelo considerado "pesado" quando acima deste limite (> 3 GB). */
@@ -15,7 +18,8 @@ object ContextSize {
 
     const val QAIRT_FALLBACK = 4096
 
-    fun forGguf(model: AiModel, thinking: Boolean): Int {
+    /** Padrao automatico do app (sem escolha do usuario). */
+    fun defaultForGguf(model: AiModel, thinking: Boolean): Int {
         val large = model.approxSizeBytes > HEAVY_THRESHOLD_BYTES
         return when {
             thinking && large -> 6144
@@ -24,4 +28,7 @@ object ContextSize {
             else -> 4096
         }
     }
+
+    fun forGguf(model: AiModel, thinking: Boolean, conversationId: Long? = null): Int =
+        InferenceSettingsStore.contextOverride(model.id, conversationId) ?: defaultForGguf(model, thinking)
 }

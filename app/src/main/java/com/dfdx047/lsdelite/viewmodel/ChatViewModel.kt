@@ -103,6 +103,8 @@ class ChatViewModel(
     private val generation = container.generation
     private val llm get() = container.llmService
 
+    init { com.dfdx047.lsdelite.ai_engine.InferenceSettingsStore.init(container.appContext) }
+
     /** Pasta em que uma conversa NOVA vai ser criada (quando aberta de dentro de uma pasta). */
     private val folderIdArg: Long? = handle.get<Long>(ARG_FOLDER)?.takeIf { it >= 0 }
     private val conversationId = MutableStateFlow(handle.get<Long>(ARG_CONVERSATION)?.takeIf { it >= 0 })
@@ -165,7 +167,7 @@ class ChatViewModel(
                 ModelOption(it, statuses[it.id] ?: ModelStatus.NotDownloaded, container.deviceRamGb, it.id in recommendedIds)
             },
             untestedChip = HardwareGuard.untestedWarning,
-            notice = if (noticeText != null) noticeText.ifBlank { null } else (if (!HardwareGuard.cdspAvailable && !live.isUnsupportedDevice) container.appContext.getString(R.string.hw_cdsp_missing) else null),
+            notice = if (noticeText != null) noticeText.ifBlank { null } else (if (!HardwareGuard.cdspAvailable && !live.isUnsupportedDevice && !com.dfdx047.lsdelite.ai_engine.NoticeFlags.cdspDismissed(container.appContext)) container.appContext.getString(R.string.hw_cdsp_missing) else null),
             liveVoiceMale = p.liveVoiceMale,
             thinking = p.thinking,
             isSimulated = com.dfdx047.lsdelite.BuildConfig.DEBUG && llm.engine is com.dfdx047.lsdelite.ai_engine.SimulatedLlmEngine,
@@ -222,7 +224,9 @@ class ChatViewModel(
     }
 
     fun dismissNotice() {
-        // "" = dispensado (evita que o aviso derivado de CDSP reapareça)
+        // "" = dispensado nesta sessao. Se era o aviso fixo de "sem NPU" (nenhum outro aviso ativo),
+        // lembra para sempre: ele so aparece na primeira vez.
+        if (notice.value == null) com.dfdx047.lsdelite.ai_engine.NoticeFlags.setCdspDismissed(container.appContext)
         notice.value = ""
     }
 
@@ -267,7 +271,7 @@ class ChatViewModel(
             val conv = chat.conversation(convId)
             val folder = conv?.folderId?.let { chat.folder(it) }
             val thinking = overrideThinking ?: (p.thinking && model.supportsThinking)
-            if (!llm.isLoaded(model, thinking) && llm.engine.requiresWeights) {
+            if (!llm.isLoaded(model, thinking, convId) && llm.engine.requiresWeights) {
                 notice.value = DeviceMemory.lowMemoryWarning(container.appContext, model)
                     ?: DeviceThermal.warning(container.appContext)
             }
@@ -298,7 +302,7 @@ class ChatViewModel(
         } ?: fullHistory
 
         // Orçamento por tamanho: pega as mais recentes até encher HISTORY_BUDGET_RATIO do contexto.
-        val budgetChars = (ContextSize.forGguf(model, thinking) * CHARS_PER_TOKEN * HISTORY_BUDGET_RATIO).toInt() -
+        val budgetChars = (ContextSize.forGguf(model, thinking, convId) * CHARS_PER_TOKEN * HISTORY_BUDGET_RATIO).toInt() -
             (conv?.summary?.length ?: 0)
         var used = 0
         val recent = ArrayList<ChatMessage>()
@@ -333,7 +337,7 @@ class ChatViewModel(
         } ?: fullHistory
         if (pending.size <= COMPACT_MIN_KEEP) return
 
-        val ctxLimit = ContextSize.forGguf(model, thinking)
+        val ctxLimit = ContextSize.forGguf(model, thinking, convId)
         val estimatedTokens = ((conv.summary?.length ?: 0) + pending.sumOf { promptText(it).length }) / CHARS_PER_TOKEN
         val threshold = (ctxLimit * COMPACT_THRESHOLD_RATIO).toInt()
         Log.d(TAG, "check: pending=${pending.size} estTokens=$estimatedTokens threshold=$threshold ctx=$ctxLimit thinking=$thinking")
@@ -382,6 +386,7 @@ class ChatViewModel(
                 thinking,
                 listOf(LlmTurn(Role.USER, listOf(ContentPart.Text(transcript)))),
                 summaryPrompt,
+                conversationId = convId,
             ).toList().joinToString("")
             splitThinking(raw).answer.trim().take(SUMMARY_MAX_CHARS)
         } catch (e: LlmUnsupportedDeviceException) {

@@ -144,7 +144,7 @@ class GenerationManager(
                 var lastTpsUpdate = 0L
                 _chatTps.update { it - conversationId }
 
-                llm().generate(model, thinking, turns, systemPrompt).collect { delta ->
+                llm().generate(model, thinking, turns, systemPrompt, conversationId).collect { delta ->
                     if (firstTokenTime == 0L) firstTokenTime = System.currentTimeMillis()
                     tokenCount++
                     if (backendLabel.isEmpty()) {

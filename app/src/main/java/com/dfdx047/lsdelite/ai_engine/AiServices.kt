@@ -32,12 +32,24 @@ class LlmService(
     private val mutex = Mutex()
     private var loadedKey: String? = null
 
-    fun generate(model: AiModel, thinking: Boolean, turns: List<LlmTurn>, systemPrompt: String): Flow<String> = flow {
+    init {
+        InferenceSettingsStore.init(context)
+        InferenceStatsStore.init(context)
+    }
+
+    fun generate(
+        model: AiModel, thinking: Boolean, turns: List<LlmTurn>, systemPrompt: String,
+        conversationId: Long? = null,
+    ): Flow<String> = flow {
         mutex.withLock {
             val useThinking = thinking && model.supportsThinking
             val prefs = com.dfdx047.lsdelite.data.repository.PreferencesRepository(context).preferences.first()
-            val backend = prefs.computeBackend
-            val key = "${model.id}#$useThinking#${backend.name}"
+            // Ajuste do proprio chat (se houver) vence o global.
+            val backend = InferenceSettingsStore.chatBackend(conversationId) ?: prefs.computeBackend
+            val inf = InferenceSettingsStore.resolve(context, model.id, conversationId)
+            engine.configure(inf)
+            InferenceStatsHub.activeConversation = conversationId ?: -1L
+            val key = "${model.id}#$useThinking#${backend.name}#${inf.cacheKey()}"
             if (loadedKey != key) {
                 engine.unload()
                 loadedKey = null
@@ -51,9 +63,11 @@ class LlmService(
     fun stop() = engine.stop()
 
     /** O modelo (com esse modo de raciocínio) já está na memória? */
-    suspend fun isLoaded(model: AiModel, thinking: Boolean): Boolean {
-        val backend = com.dfdx047.lsdelite.data.repository.PreferencesRepository(context).preferences.first().computeBackend
-        return loadedKey == "${model.id}#${thinking && model.supportsThinking}#${backend.name}"
+    suspend fun isLoaded(model: AiModel, thinking: Boolean, conversationId: Long? = null): Boolean {
+        val backend = InferenceSettingsStore.chatBackend(conversationId)
+            ?: com.dfdx047.lsdelite.data.repository.PreferencesRepository(context).preferences.first().computeBackend
+        val inf = InferenceSettingsStore.resolve(context, model.id, conversationId)
+        return loadedKey == "${model.id}#${thinking && model.supportsThinking}#${backend.name}#${inf.cacheKey()}"
     }
 
     /** Descarrega o modelo para liberar RAM/bateria (não interrompe geração em andamento). */

@@ -329,54 +329,6 @@ fun SettingsScreen(onBack: () -> Unit, onOpenModels: () -> Unit, onOpenLicenses:
             )
         }
 
-        section(R.string.settings_compute_title)
-        item {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                val hw by vm.hardware.collectAsStateWithLifecycle()
-                val activeNow by vm.activeBackend.collectAsStateWithLifecycle()
-                
-                Text(
-                    text = when {
-                        activeNow.isEmpty() -> stringResource(R.string.settings_compute_none)
-                        activeNow.contains("QAIRT") -> stringResource(R.string.settings_compute_qairt)
-                        else -> stringResource(R.string.settings_compute_active, com.dfdx047.lsdelite.ui.components.engineLabel(activeNow))
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-
-                val options = buildList {
-                    add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.AUTO to R.string.settings_compute_auto)
-                    add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.GPU to R.string.settings_compute_gpu)
-                    add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.CPU to R.string.settings_compute_cpu)
-                    if (com.dfdx047.lsdelite.ai_engine.HardwareGuard.chip.htp != null && com.dfdx047.lsdelite.ai_engine.HardwareGuard.cdspAvailable) {
-                        add(com.dfdx047.lsdelite.ai_engine.ComputeBackend.NPU to R.string.settings_compute_npu)
-                    }
-                }
-
-                options.forEach { (backend, textRes) ->
-                    androidx.compose.foundation.layout.Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { vm.setComputeBackend(backend) }
-                            .padding(vertical = 12.dp),
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                    ) {
-                        androidx.compose.material3.RadioButton(
-                            selected = prefs.computeBackend == backend,
-                            onClick = { vm.setComputeBackend(backend) }
-                        )
-                        Text(
-                            text = stringResource(textRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                }
-            }
-        }
-
         section(R.string.settings_about)
         item {
             ListItem(

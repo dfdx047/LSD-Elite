@@ -43,6 +43,9 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
     override val backendName: String get() = currentBackendName
 
+    private var inference = InferenceSettings()
+    override fun configure(settings: InferenceSettings) { inference = settings }
+
     override suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, requestedBackend: ComputeBackend) {
         HardwareGuard.requireSnapdragon()
         // Sem NPU Hexagon acessivel (ex.: AYN Odin 3) o app NAO bloqueia: cai para CPU.
@@ -72,9 +75,10 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
             loadedCtx = 0
             ModelConfig(nCtx = 0, nGpuLayers = 0, enable_thinking = thinking)
         } else {
-            val ctx = ContextSize.forGguf(model, thinking)
+            // O LlmService ja entregou os ajustes certos (do chat ou globais) por configure().
+            val ctx = inference.ctx.takeIf { it > 0 } ?: ContextSize.defaultForGguf(model, thinking)
             loadedCtx = ctx
-            ModelConfig(nCtx = ctx, nGpuLayers = params.second, enable_thinking = thinking, nThreads = if (backend == ComputeBackend.CPU) 4 else 0)
+            ModelConfig(nCtx = ctx, nGpuLayers = params.second, enable_thinking = thinking, nThreads = if (inference.threads > 0) inference.threads else if (backend == ComputeBackend.CPU) 4 else 0)
         }
         val computeUnit = params.first
 
@@ -85,7 +89,7 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
         }
         currentBackendName = bName
         
-        android.util.Log.d(TAG, "Load model $key with backend=$bName")
+        android.util.Log.d(TAG, "Load model $key with backend=$bName inference=$inference")
         CrashFallbackManager.markPendingBackend(context, bName)
 
         try {
@@ -128,15 +132,36 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
 
         val template = active.applyChatTemplate(messages.toTypedArray(), null, false).getOrThrow()
         val promptTokens = template.formattedText.length / 3
-        val maxTokens = if (loadedCtx > 0) (loadedCtx - promptTokens - 32).coerceIn(256, 4096) else 4096
+        val autoMaxTokens = if (loadedCtx > 0) (loadedCtx - promptTokens - 32).coerceIn(256, 4096) else 4096
+        // Limite escolhido nos Ajustes (0 = automatico); nunca passa do que ainda cabe no contexto.
+        val room = if (loadedCtx > 0) (loadedCtx - promptTokens - 32).coerceAtLeast(64) else Int.MAX_VALUE
+        val maxTokens = if (inference.maxTokens > 0) inference.maxTokens.coerceAtMost(room) else autoMaxTokens
         android.util.Log.d("AutoCompact", "prompt≈$promptTokens tokens, maxTokens=$maxTokens, nCtx=$loadedCtx")
         val config = GenerationConfig(maxTokens = maxTokens)
 
+        // Instante de cada token (para o grafico/jitter da tela de Desempenho); limitado para nao crescer sem fim.
+        val stamps = LongArray(8192)
+        var nStamps = 0
         active.generateStreamFlow(template.formattedText, config).collect { streamResult ->
             when (streamResult) {
-                is LlmStreamResult.Token -> emit(streamResult.text)
+                is LlmStreamResult.Token -> {
+                    if (nStamps < stamps.size) stamps[nStamps++] = System.nanoTime()
+                    emit(streamResult.text)
+                }
                 is LlmStreamResult.Error -> throw streamResult.throwable
-                is LlmStreamResult.Completed -> Unit
+                is LlmStreamResult.Completed -> runCatching {
+                    val p = streamResult.profile
+                    InferenceStatsHub.publish(
+                        LastInference.from(
+                            backend = currentBackendName, threads = inference.threads, ctx = loadedCtx,
+                            ttftMs = p.ttftMs.toDouble(), promptMs = p.promptTimeMs.toDouble(),
+                            decodeMs = p.decodeTimeMs.toDouble(),
+                            promptTokens = p.promptTokens.toLong(), generatedTokens = p.generatedTokens.toLong(),
+                            prefillTps = p.prefillSpeed.toDouble(), decodeTps = p.decodingSpeed.toDouble(),
+                            stampsNs = stamps.copyOf(nStamps),
+                        ),
+                    )
+                }
             }
         }
     }

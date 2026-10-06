@@ -11,6 +11,7 @@ import com.dfdx047.lsdelite.background.GenerationNotifier
 import com.dfdx047.lsdelite.ui.LsdEliteRoot
 import com.dfdx047.lsdelite.ui.OpenRequest
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * AppCompatActivity (em vez de ComponentActivity) para que AppCompatDelegate.setApplicationLocales
@@ -20,12 +21,26 @@ class MainActivity : AppCompatActivity() {
     private val openRequest = MutableStateFlow<OpenRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        restoreSavedLanguage()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             val request by openRequest.collectAsStateWithLifecycle()
             LsdEliteRoot(openRequest = request, onOpenRequestHandled = { openRequest.value = null })
+        }
+    }
+
+    /** Se o idioma salvo nas Configuracoes difere do que o app esta usando, reaplica o salvo. */
+    private fun restoreSavedLanguage() {
+        runCatching {
+            val saved = kotlinx.coroutines.runBlocking {
+                com.dfdx047.lsdelite.data.repository.PreferencesRepository(applicationContext)
+                    .preferences.first().selectedLanguageTag
+            } ?: return
+            val current = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()
+                .toLanguageTags().substringBefore(',').substringBefore('-').lowercase()
+            if (current != saved.substringBefore('-').lowercase()) LanguageUtils.applyLanguage(saved)
         }
     }
 

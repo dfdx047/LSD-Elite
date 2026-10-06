@@ -28,6 +28,8 @@ interface LlmEngine {
     suspend fun load(model: AiModel, modelDir: File, thinking: Boolean, backend: ComputeBackend = ComputeBackend.AUTO)
     /** Emite os deltas de texto conforme os tokens são gerados. */
     fun generate(turns: List<LlmTurn>, systemPrompt: String, supportsVision: Boolean): Flow<String>
+    /** Ajustes de inferencia (threads/contexto/limite de tokens); vale na proxima carga/geracao. */
+    fun configure(settings: InferenceSettings) = Unit
     /** Pede para o modelo parar de gerar o quanto antes. */
     fun stop() = Unit
     suspend fun unload()

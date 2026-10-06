@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Folder
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.model.Conversation
+import com.dfdx047.lsdelite.ui.components.HardwareChatsDialog
 import com.dfdx047.lsdelite.model.ModelCatalog
 import com.dfdx047.lsdelite.viewmodel.DrawerState
 
@@ -78,6 +80,8 @@ fun AppDrawer(
     actions: DrawerActions,
 ) {
     val itemPadding = NavigationDrawerItemDefaults.ItemPadding
+    var showHardware by remember { mutableStateOf(false) }
+    if (showHardware) HardwareChatsDialog(state.conversations, onDismiss = { showHardware = false })
     ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
@@ -185,6 +189,13 @@ fun AppDrawer(
         }
 
         HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        NavigationDrawerItem(
+            label = { Text(stringResource(R.string.drawer_hardware)) },
+            icon = { Icon(Icons.Rounded.Memory, null) },
+            selected = false,
+            onClick = { showHardware = true },
+            modifier = Modifier.padding(itemPadding).padding(top = 8.dp),
+        )
         NavigationDrawerItem(
             label = { Text(stringResource(R.string.settings_title)) },
             icon = { Icon(Icons.Rounded.Settings, null) },

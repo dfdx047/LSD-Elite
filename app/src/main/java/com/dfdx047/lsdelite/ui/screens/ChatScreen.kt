@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.AlertDialog
@@ -56,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dfdx047.lsdelite.ui.components.ChatStatusBar
+import com.dfdx047.lsdelite.ui.components.InferenceDialog
+import com.dfdx047.lsdelite.ui.components.PerformanceDialog
 import com.dfdx047.lsdelite.ui.components.VoicePackProgress
 import com.dfdx047.lsdelite.ui.components.estimateContextTokens
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -90,6 +93,10 @@ fun ChatScreen(
     val vm: ChatViewModel = viewModel(factory = ChatViewModel.Factory)
     val state by vm.uiState.collectAsStateWithLifecycle()
     var showPicker by remember { mutableStateOf(false) }
+    var showInference by remember { mutableStateOf(false) }
+    var showPerf by remember { mutableStateOf(false) }
+    /** Sobe a cada "Aplicar" nos Ajustes, para a barra de status reler o contexto escolhido. */
+    var inferenceVersion by remember { mutableStateOf(0) }
 
     // Texto do campo: estado LOCAL (não passa pelo ViewModel enquanto digita — era isso que
     // fazia o cursor voltar sozinho para o meio da palavra).
@@ -111,6 +118,24 @@ fun ChatScreen(
     }
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
+    }
+
+    if (showPerf) {
+        PerformanceDialog(
+            conversationId = state.conversationId,
+            title = state.title.ifBlank { null },
+            onDismiss = { showPerf = false },
+        )
+    }
+
+    if (showInference) {
+        InferenceDialog(
+            model = state.model,
+            thinking = state.thinking && state.model.supportsThinking,
+            conversationId = state.conversationId,
+            onDismiss = { showInference = false },
+            onApplied = { inferenceVersion++ },
+        )
     }
 
     Scaffold(
@@ -142,6 +167,9 @@ fun ChatScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showInference = true }) {
+                        Icon(Icons.Rounded.Tune, stringResource(R.string.inf_title))
+                    }
                     IconButton(onClick = { onOpenLive(state.conversationId, state.folder?.id) }) {
                         Icon(Icons.Rounded.GraphicEq, stringResource(R.string.live_title))
                     }
@@ -160,9 +188,11 @@ fun ChatScreen(
             val tpsMap by vm.chatTps.collectAsStateWithLifecycle()
             val activeEngine by vm.activeBackend.collectAsStateWithLifecycle()
             val cutId = state.summarizedThroughId
-            val ctxMax = com.dfdx047.lsdelite.ai_engine.ContextSize.forGguf(
-                state.model, state.thinking && state.model.supportsThinking,
-            )
+            val ctxMax = remember(inferenceVersion, state.model, state.thinking, state.conversationId) {
+                com.dfdx047.lsdelite.ai_engine.ContextSize.forGguf(
+                    state.model, state.thinking && state.model.supportsThinking, state.conversationId,
+                )
+            }
             val ctxUsed = estimateContextTokens(
                 state.summaryChars,
                 state.messages.sumOf { m -> if (cutId == null || m.id > cutId) m.content.length else 0 },
@@ -175,7 +205,9 @@ fun ChatScreen(
                 compacting = state.compacting,
                 tokensPerSecond = tpsMap[state.conversationId],
                 engine = activeEngine,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .clickable { showPerf = true }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (state.messages.isEmpty()) {
