@@ -112,6 +112,8 @@ class ModelRepository(
             throw e
         }
         setStatus(model, ModelStatus.Ready)
+        // Guarda a versao dos pesos para avisar quando sair uma nova (falha de rede e ignorada).
+        runCatching { ModelUpdates.recordInstalled(appContext, client, model) }
     }
 
     private suspend fun downloadGenieX(model: AiModel, src: ModelSource.GenieX) {

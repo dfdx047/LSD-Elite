@@ -77,6 +77,14 @@ class ImageViewModel(private val container: AppContainer) : ViewModel() {
         if (prompt.isBlank() || state.isGenerating || state.needsModel) return false
         val s = state.settings
         val seed = s.fixedSeed ?: Random.nextLong(0, Int.MAX_VALUE.toLong())
+        // Traducao do prompt: usa o menor modelo de texto ja baixado (null = desligado ou nenhum baixado).
+        val translateWith = if (s.translatePrompt) {
+            ModelCatalog.textModels
+                .filter { container.modelRepository.isReadyNow(it) }
+                .minByOrNull { it.approxSizeBytes }
+        } else {
+            null
+        }
         generation.startImage(
             model,
             DiffusionParams(
@@ -90,6 +98,7 @@ class ImageViewModel(private val container: AppContainer) : ViewModel() {
                 vPrediction = true,
                 vaeScaling = false,
             ),
+            translateWith,
         )
         return true
     }

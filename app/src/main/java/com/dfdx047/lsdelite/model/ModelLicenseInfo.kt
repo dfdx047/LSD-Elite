@@ -41,6 +41,37 @@ data class ModelLicenseInfo(
                 licenseUrl = "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct/blob/main/LICENSE",
                 attribution = "Qwen Team, Alibaba Cloud",
             ),
+            // ---------- Chat leve / medio (commercial) ----------
+            "Qwen/Qwen3-1.7B-GGUF" to ModelLicenseInfo(
+                licenseName = "Apache License 2.0",
+                licenseUrl = "https://opensource.org/licenses/Apache-2.0",
+                attribution = "Qwen Team, Alibaba Cloud",
+            ),
+            "Qwen/Qwen3-0.6B-GGUF" to ModelLicenseInfo(
+                licenseName = "Apache License 2.0",
+                licenseUrl = "https://opensource.org/licenses/Apache-2.0",
+                attribution = "Qwen Team, Alibaba Cloud",
+            ),
+            "unsloth/Qwen3.5-2B-GGUF" to ModelLicenseInfo(
+                licenseName = "Apache License 2.0",
+                licenseUrl = "https://opensource.org/licenses/Apache-2.0",
+                attribution = "Qwen Team, Alibaba Cloud; GGUF: Unsloth",
+            ),
+            "unsloth/Phi-4-mini-instruct-GGUF" to ModelLicenseInfo(
+                licenseName = "MIT License",
+                licenseUrl = "https://opensource.org/licenses/MIT",
+                attribution = "Microsoft; GGUF: Unsloth",
+            ),
+            "google/gemma-4-E2B-it-qat-q4_0-gguf" to ModelLicenseInfo(
+                licenseName = "Apache License 2.0",
+                licenseUrl = "https://opensource.org/licenses/Apache-2.0",
+                attribution = "Google DeepMind",
+            ),
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF" to ModelLicenseInfo(
+                licenseName = "Apache License 2.0",
+                licenseUrl = "https://opensource.org/licenses/Apache-2.0",
+                attribution = "Hugging Face",
+            ),
             // ---------- Diffusion (non-commercial) ----------
             "stable_diffusion_v2_1-w8a16-8elite" to ModelLicenseInfo(
                 licenseName = "CreativeML Open RAIL++-M + Qualcomm AI Hub terms",

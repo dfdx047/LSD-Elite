@@ -24,6 +24,8 @@ data class ImageSettings(
     val fixedSeed: Long? = null,
     val vPrediction: Boolean = false,
     val vaeScaling: Boolean = false,
+    /** Traduz o prompt para ingles (com um modelo de texto baixado) antes de gerar a imagem. */
+    val translatePrompt: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_NEGATIVE = "blurry, low quality, deformed, watermark, text"
@@ -77,6 +79,7 @@ class PreferencesRepository(context: Context) {
         val IMG_SEED = longPreferencesKey("img_seed")
         val IMG_VPRED = booleanPreferencesKey("img_vpred")
         val IMG_VAESCALE = booleanPreferencesKey("img_vae_scale")
+        val IMG_TRANSLATE = booleanPreferencesKey("img_translate")
         val HEAVY_ACKED = stringSetPreferencesKey("heavy_acked")
     }
 
@@ -101,6 +104,7 @@ class PreferencesRepository(context: Context) {
                 fixedSeed = p[Keys.IMG_SEED],
                 vPrediction = p[Keys.IMG_VPRED] ?: false,
                 vaeScaling = p[Keys.IMG_VAESCALE] ?: false,
+                translatePrompt = p[Keys.IMG_TRANSLATE] ?: true,
             ),
             heavyAcked = p[Keys.HEAVY_ACKED] ?: emptySet(),
         )
@@ -132,6 +136,7 @@ class PreferencesRepository(context: Context) {
         it[Keys.IMG_GUIDANCE] = settings.guidanceScale
         it[Keys.IMG_VPRED] = settings.vPrediction
         it[Keys.IMG_VAESCALE] = settings.vaeScaling
+        it[Keys.IMG_TRANSLATE] = settings.translatePrompt
         val seed = settings.fixedSeed
         if (seed == null) it.remove(Keys.IMG_SEED) else it[Keys.IMG_SEED] = seed
     }

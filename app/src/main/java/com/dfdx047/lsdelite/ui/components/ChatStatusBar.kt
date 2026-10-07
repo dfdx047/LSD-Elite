@@ -63,7 +63,18 @@ fun ChatStatusBar(
     tokensPerSecond: Float?,
     engine: String,
     modifier: Modifier = Modifier,
+    compactMessages: Int = 0,
+    compactBefore: Int = 0,
+    compactAfter: Int = -1,
 ) {
+    // Segundos desde que a compactacao comecou (o modelo esta lendo e resumindo; pode levar um pouco).
+    val elapsedSec by androidx.compose.runtime.produceState(0, compacting) {
+        value = 0
+        while (compacting) {
+            kotlinx.coroutines.delay(1000)
+            value += 1
+        }
+    }
     val progress by animateFloatAsState(contextProgress(used, max), label = "ctxProgress")
     val scheme = MaterialTheme.colorScheme
     val barColor = if (used >= compactAt) scheme.tertiary else scheme.primary
@@ -123,8 +134,16 @@ fun ChatStatusBar(
                 }
             }
             Text(
-                if (compacting) stringResource(R.string.chat_status_compacting)
-                else stringResource(R.string.chat_status_until_compact, formatTokens(tokensUntilCompact(used, compactAt))),
+                when {
+                    compacting && compactMessages > 0 -> stringResource(
+                        R.string.chat_compacting_detail, compactMessages, formatTokens(compactBefore), elapsedSec,
+                    )
+                    compacting -> stringResource(R.string.chat_status_compacting)
+                    compactAfter >= 0 -> stringResource(
+                        R.string.chat_compacted_result, compactMessages, formatTokens(compactBefore), formatTokens(compactAfter),
+                    )
+                    else -> stringResource(R.string.chat_status_until_compact, formatTokens(tokensUntilCompact(used, compactAt)))
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant,
             )

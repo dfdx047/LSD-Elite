@@ -257,6 +257,7 @@ private fun ImageSettingsSheet(
     var seedText by rememberSaveable { mutableStateOf((settings.fixedSeed ?: lastSeed ?: 42L).toString()) }
     var vPrediction by remember { mutableStateOf(settings.vPrediction) }
     var vaeScaling by remember { mutableStateOf(settings.vaeScaling) }
+    var translatePrompt by remember { mutableStateOf(settings.translatePrompt) }
 
     fun current() = ImageSettings(
         negativePrompt = negative,
@@ -265,6 +266,7 @@ private fun ImageSettingsSheet(
         fixedSeed = if (fixedSeed) seedText.toLongOrNull() ?: 42L else null,
         vPrediction = vPrediction,
         vaeScaling = vaeScaling,
+        translatePrompt = translatePrompt,
     )
 
     ModalBottomSheet(
@@ -343,6 +345,18 @@ private fun ImageSettingsSheet(
                 )
             }
 
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.image_translate), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.image_translate_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = translatePrompt, onCheckedChange = { translatePrompt = it })
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
                     negative = ImageSettings.DEFAULT_NEGATIVE
@@ -351,6 +365,7 @@ private fun ImageSettingsSheet(
                     fixedSeed = false
                     vPrediction = false
                     vaeScaling = false
+                    translatePrompt = true
                 }) { Text(stringResource(R.string.action_reset)) }
                 Box(Modifier.weight(1f))
                 Button(onClick = {

@@ -40,6 +40,8 @@ class LlmService(
     fun generate(
         model: AiModel, thinking: Boolean, turns: List<LlmTurn>, systemPrompt: String,
         conversationId: Long? = null,
+        /** > 0: limita esta geracao (ex.: resumo curto) sem mexer nos ajustes do usuario. */
+        maxTokensOverride: Int = 0,
     ): Flow<String> = flow {
         mutex.withLock {
             val useThinking = thinking && model.supportsThinking
@@ -47,8 +49,9 @@ class LlmService(
             // Ajuste do proprio chat (se houver) vence o global.
             val backend = InferenceSettingsStore.chatBackend(conversationId) ?: prefs.computeBackend
             val inf = InferenceSettingsStore.resolve(context, model.id, conversationId)
-            engine.configure(inf)
-            InferenceStatsHub.activeConversation = conversationId ?: -1L
+            engine.configure(if (maxTokensOverride > 0) inf.copy(maxTokens = maxTokensOverride) else inf)
+            // Geracao interna (resumo) nao entra na medida de desempenho do chat.
+            InferenceStatsHub.activeConversation = if (maxTokensOverride > 0) -1L else (conversationId ?: -1L)
             val key = "${model.id}#$useThinking#${backend.name}#${inf.cacheKey()}"
             if (loadedKey != key) {
                 engine.unload()

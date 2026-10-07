@@ -11,6 +11,7 @@ import com.dfdx047.lsdelite.ai_engine.EngineFactory
 import com.dfdx047.lsdelite.ai_engine.HardwareGuard
 import com.dfdx047.lsdelite.data.repository.AppPreferences
 import com.dfdx047.lsdelite.data.repository.ModelStatus
+import com.dfdx047.lsdelite.data.repository.ModelUpdates
 import com.dfdx047.lsdelite.di.AppContainer
 import com.dfdx047.lsdelite.model.AiModel
 import com.dfdx047.lsdelite.model.ChatMode
@@ -103,6 +104,10 @@ class ModelsViewModel(private val container: AppContainer) : ViewModel() {
     val catalog: List<AiModel> = ModelCatalog.all
     val status: StateFlow<Map<String, ModelStatus>> = repo.status
 
+    /** Ids dos modelos baixados que tem versao nova no Hugging Face. */
+    val updates: StateFlow<Set<String>> = ModelUpdates.available
+    val checkingUpdates: StateFlow<Boolean> = ModelUpdates.checking
+
     private val _storageBytes = MutableStateFlow(0L)
     val storageBytes: StateFlow<Long> = _storageBytes.asStateFlow()
 
@@ -113,6 +118,24 @@ class ModelsViewModel(private val container: AppContainer) : ViewModel() {
                 .map { map -> map.mapValues { (_, s) -> s::class } }
                 .distinctUntilChanged()
                 .collect { refreshStorage() }
+        }
+    }
+
+    /** Consulta (no maximo a cada 6 h, ou na hora com [force]) se os modelos baixados tem versao nova. */
+    fun checkUpdates(force: Boolean = false) {
+        viewModelScope.launch {
+            ModelUpdates.load(container.appContext)
+            repo.refreshGenieX()
+            val ready = catalog.filter { repo.isReadyNow(it) }
+            ModelUpdates.check(container.appContext, container.httpClient, ready, force)
+        }
+    }
+
+    /** Troca o modelo pela versao nova: remove o antigo e baixa de novo. */
+    fun update(model: AiModel) {
+        viewModelScope.launch {
+            runCatching { container.llmService.release() }
+            if (repo.delete(model).isSuccess) repo.download(model)
         }
     }
 

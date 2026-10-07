@@ -1,6 +1,10 @@
 package com.dfdx047.lsdelite.background
 
 import android.content.Context
+import kotlinx.coroutines.flow.toList
+import com.dfdx047.lsdelite.ai_engine.PromptTranslation
+import com.dfdx047.lsdelite.ai_engine.ContentPart
+import android.util.Log
 import android.graphics.Bitmap
 import com.dfdx047.lsdelite.R
 import com.dfdx047.lsdelite.ai_engine.DiffusionEvent
@@ -228,7 +232,7 @@ class GenerationManager(
 
     fun dismissChatError(conversationId: Long) = _chatErrors.update { it - conversationId }
 
-    fun startImage(model: AiModel, params: DiffusionParams) {
+    fun startImage(model: AiModel, params: DiffusionParams, translateWith: AiModel? = null) {
         if (imageJob?.isActive == true) return
         _image.update { ImageGenState(generating = true, total = params.steps, lastSeed = it.lastSeed) }
         taskStarted(appContext.getString(R.string.notif_generating_image, 0, params.steps))
@@ -236,7 +240,12 @@ class GenerationManager(
         imageJob = scope.launch {
             var saved = false
             try {
-                diffusion().generate(model, params).collect { event ->
+                val finalParams = if (translateWith != null && PromptTranslation.needsTranslation(params.prompt)) {
+                    params.copy(prompt = translateToEnglish(translateWith, params.prompt))
+                } else {
+                    params
+                }
+                diffusion().generate(model, finalParams).collect { event ->
                     when (event) {
                         is DiffusionEvent.Step -> {
                             _image.update { it.copy(step = event.step, total = event.total, preview = event.preview ?: it.preview) }
@@ -260,6 +269,28 @@ class GenerationManager(
                     taskFinished()
                 }
             }
+        }
+    }
+
+    /** Traduz o prompt de imagem para ingles com um modelo de texto ja baixado; se falhar, usa o original. */
+    private suspend fun translateToEnglish(model: AiModel, prompt: String): String {
+        return try {
+            val raw = llm().generate(
+                model,
+                false,
+                listOf(LlmTurn(Role.USER, listOf(ContentPart.Text(prompt)))),
+                PromptTranslation.SYSTEM,
+                maxTokensOverride = PromptTranslation.maxTokens(prompt),
+            ).toList().joinToString("")
+            PromptTranslation.clean(splitThinking(raw).answer).ifBlank { prompt }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("GenerationManager", "Traducao do prompt falhou, usando o original", e)
+            prompt
+        } finally {
+            // Libera a RAM do modelo de texto antes de carregar o gerador de imagens.
+            withContext(NonCancellable) { runCatching { llm().release() } }
         }
     }
 

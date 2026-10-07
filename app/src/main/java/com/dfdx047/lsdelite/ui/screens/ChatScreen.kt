@@ -1,6 +1,7 @@
 package com.dfdx047.lsdelite.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +96,7 @@ fun ChatScreen(
     var showPicker by remember { mutableStateOf(false) }
     var showInference by remember { mutableStateOf(false) }
     var showPerf by remember { mutableStateOf(false) }
+    var showSummary by remember { mutableStateOf(false) }
     /** Sobe a cada "Aplicar" nos Ajustes, para a barra de status reler o contexto escolhido. */
     var inferenceVersion by remember { mutableStateOf(0) }
 
@@ -118,6 +120,30 @@ fun ChatScreen(
     }
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
+    }
+
+    if (showSummary) {
+        AlertDialog(
+            onDismissRequest = { showSummary = false },
+            title = { Text(stringResource(R.string.chat_summary_title)) },
+            text = {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    Text(
+                        stringResource(R.string.chat_summary_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        state.summaryText.ifBlank { "—" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSummary = false }) { Text(stringResource(R.string.perf_close)) } },
+        )
     }
 
     if (showPerf) {
@@ -201,8 +227,13 @@ fun ChatScreen(
             ChatStatusBar(
                 used = ctxUsed,
                 max = ctxMax,
-                compactAt = (ctxMax * com.dfdx047.lsdelite.viewmodel.ChatViewModel.COMPACT_THRESHOLD_RATIO).toInt(),
+                compactAt = com.dfdx047.lsdelite.ai_engine.CompactSettingsStore
+                    .get(androidx.compose.ui.platform.LocalContext.current)
+                    .let { if (it.enabled) (ctxMax * it.thresholdRatio).toInt() else ctxMax },
                 compacting = state.compacting,
+                compactMessages = state.compactMessages,
+                compactBefore = state.compactBefore,
+                compactAfter = state.compactAfter,
                 tokensPerSecond = tpsMap[state.conversationId],
                 engine = activeEngine,
                 modifier = Modifier
@@ -248,14 +279,22 @@ fun ChatScreen(
                                 }
                             }
                             if (msg.id == compactedId) {
+                                // Quantas mensagens o resumo cobre (as originais continuam visiveis aqui).
+                                val coveredMsgs = state.messages.filter { it.id in 1..compactedId }
+                                val coveredTokens = coveredMsgs.sumOf { it.content.length } /
+                                    com.dfdx047.lsdelite.viewmodel.ChatViewModel.CHARS_PER_TOKEN
                                 Column(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().clickable { showSummary = true },
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     HorizontalDivider(modifier = Modifier.fillMaxWidth())
                                     Text(
-                                        stringResource(R.string.chat_compacted_here),
+                                        stringResource(
+                                            R.string.chat_compacted_info,
+                                            coveredMsgs.size,
+                                            com.dfdx047.lsdelite.ui.components.formatTokens(coveredTokens),
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -288,16 +327,6 @@ fun ChatScreen(
                         onDownload = { vm.downloadModel(state.model) },
                         onCancel = { vm.cancelDownload(state.model) },
                     )
-                }
-                if (state.compacting) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        Text(
-                            stringResource(R.string.composing_chat),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
                 VoicePackProgress()
                 val isCoder = state.mode == ChatMode.CODER

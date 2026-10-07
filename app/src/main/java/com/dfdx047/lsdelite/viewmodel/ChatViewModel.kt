@@ -55,6 +55,9 @@ data class ModelOption(
     val ramWarning: Boolean get() = deviceRamGb in 1 until model.recommendedRamGb
 }
 
+/** Andamento/resultado da compactacao de uma conversa (tokens estimados; after = -1 enquanto trabalha). */
+private data class CompactInfo(val convId: Long, val messages: Int, val before: Int, val after: Int)
+
 data class ChatUiState(
     val conversationId: Long? = null,
     val title: String = "",
@@ -78,6 +81,12 @@ data class ChatUiState(
     val compacting: Boolean = false,
     val summarizedThroughId: Long? = null,
     val summaryChars: Int = 0,
+    /** Texto do resumo (as mensagens originais continuam na conversa; so o modelo usa o resumo). */
+    val summaryText: String = "",
+    /** Compactacao em andamento / ultima feita nesta conversa (tokens: estimativa). -1 = ainda trabalhando. */
+    val compactMessages: Int = 0,
+    val compactBefore: Int = 0,
+    val compactAfter: Int = -1,
     val crashPendingBackend: String? = null,
     val performance: Map<Long, String> = emptyMap(),
 ) {
@@ -112,6 +121,7 @@ class ChatViewModel(
     private val localError = MutableStateFlow<String?>(null)
     private val notice = MutableStateFlow<String?>(null)
     private val _compacting = MutableStateFlow(false)
+    private val _compactInfo = MutableStateFlow<CompactInfo?>(null)
 
     private val recommendedIds = setOf(
         HardwareGuard.recommendedTextModelId(container.deviceRamGb),
@@ -137,15 +147,15 @@ class ChatViewModel(
 
     private data class ConversationData(val conv: Conversation?, val messages: List<ChatMessage>, val folder: Folder?)
     private data class Live(val replies: Map<Long, String>, val errors: Map<Long, String>, val isUnsupportedDevice: Boolean, val performance: Map<Long, String>)
-    private data class Extras(val selected: String?, val error: String?, val notice: String?, val compacting: Boolean)
+    private data class Extras(val selected: String?, val error: String?, val notice: String?, val compacting: Boolean, val compact: CompactInfo?)
 
     val uiState: StateFlow<ChatUiState> = combine(
         combine(conversation, persisted, folder) { c, m, f -> ConversationData(c, m, f) },
         combine(generation.replies, generation.chatErrors, generation.unsupportedDevice, generation.chatPerformance) { r, e, u, p -> Live(r, e, u, p) },
         models.status,
         prefs,
-        combine(selectedModelId, localError, notice, _compacting) { s, e, n, c -> Extras(s, e, n, c) },
-    ) { data, live, statuses, p, (selected, error, noticeText, isCompacting) ->
+        combine(selectedModelId, localError, notice, _compacting, _compactInfo) { s, e, n, c, i -> Extras(s, e, n, c, i) },
+    ) { data, live, statuses, p, (selected, error, noticeText, isCompacting, compactInfo) ->
         val id = data.conv?.id
         val model = resolveModel(selected, data.conv, p, statuses)
         val reply = id?.let { live.replies[it] }
@@ -178,6 +188,10 @@ class ChatViewModel(
             compacting = isCompacting,
             summarizedThroughId = data.conv?.summarizedThroughMessageId,
             summaryChars = data.conv?.summary?.length ?: 0,
+            summaryText = data.conv?.summary.orEmpty(),
+            compactMessages = compactInfo?.takeIf { it.convId == id }?.messages ?: 0,
+            compactBefore = compactInfo?.takeIf { it.convId == id }?.before ?: 0,
+            compactAfter = compactInfo?.takeIf { it.convId == id }?.after ?: -1,
             crashPendingBackend = container.pendingCrashBackend,
             performance = live.performance,
         )
@@ -275,6 +289,7 @@ class ChatViewModel(
                 notice.value = DeviceMemory.lowMemoryWarning(container.appContext, model)
                     ?: DeviceThermal.warning(container.appContext)
             }
+            _compactInfo.value = null
             maybeCompact(convId, model, thinking)
             val turns = buildTurns(convId, clean, attachment, model, thinking)
             generation.startChat(
@@ -302,26 +317,30 @@ class ChatViewModel(
         } ?: fullHistory
 
         // Orçamento por tamanho: pega as mais recentes até encher HISTORY_BUDGET_RATIO do contexto.
-        val budgetChars = (ContextSize.forGguf(model, thinking, convId) * CHARS_PER_TOKEN * HISTORY_BUDGET_RATIO).toInt() -
-            (conv?.summary?.length ?: 0)
+        val ctxChars = ContextSize.forGguf(model, thinking, convId) * CHARS_PER_TOKEN
+        // O resumo nunca ocupa mais que 30% do contexto (com contexto pequeno ele estourava o limite).
+        val summaryForPrompt = conv?.summary?.takeIf { it.isNotBlank() }?.take((ctxChars * 0.3).toInt())
+        val budgetChars = (ctxChars * HISTORY_BUDGET_RATIO).toInt() - (summaryForPrompt?.length ?: 0)
         var used = 0
-        val recent = ArrayList<ChatMessage>()
+        val recent = ArrayList<Pair<ChatMessage, String>>()
         for (msg in afterSummary.asReversed()) {
             if (recent.size >= MAX_HISTORY) break
-            val len = promptText(msg).length
-            if (recent.isNotEmpty() && used + len > budgetChars) break
-            used += len
-            recent.add(msg)
+            var body = promptText(msg)
+            if (recent.isNotEmpty() && used + body.length > budgetChars) break
+            // A mais recente entra sempre, mas cortada para caber (fica o final, que e o que importa).
+            if (recent.isEmpty() && body.length > budgetChars) body = body.takeLast(budgetChars.coerceAtLeast(300))
+            used += body.length
+            recent.add(msg to body)
         }
         val history = recent.asReversed()
 
         val past = buildList {
-            conv?.summary?.takeIf { it.isNotBlank() }?.let {
+            summaryForPrompt?.let {
                 add(LlmTurn(Role.SYSTEM, listOf(ContentPart.Text("Resumo da conversa até aqui (mensagens mais antigas):\n" + it))))
             }
-            history.forEach { msg ->
+            history.forEach { (msg, body) ->
                 val note = msg.attachment?.let { "[anexo anterior: " + it.name + "]\n" }.orEmpty()
-                add(LlmTurn(msg.role, listOf(ContentPart.Text(note + promptText(msg)))))
+                add(LlmTurn(msg.role, listOf(ContentPart.Text(note + body))))
             }
         }
         val current = LlmTurn(Role.USER, container.multimodal.build(text, attachment, model.supportsVision))
@@ -330,6 +349,8 @@ class ChatViewModel(
 
     private suspend fun maybeCompact(convId: Long, model: AiModel, thinking: Boolean) {
         if (!llm.engine.requiresWeights) return
+        val cfg = com.dfdx047.lsdelite.ai_engine.CompactSettingsStore.get(container.appContext)
+        if (!cfg.enabled) return
         val conv = chat.conversation(convId) ?: return
         val fullHistory = chat.history(convId)
         val pending = conv.summarizedThroughMessageId?.let { throughId ->
@@ -339,7 +360,7 @@ class ChatViewModel(
 
         val ctxLimit = ContextSize.forGguf(model, thinking, convId)
         val estimatedTokens = ((conv.summary?.length ?: 0) + pending.sumOf { promptText(it).length }) / CHARS_PER_TOKEN
-        val threshold = (ctxLimit * COMPACT_THRESHOLD_RATIO).toInt()
+        val threshold = (ctxLimit * cfg.thresholdRatio).toInt()
         Log.d(TAG, "check: pending=${pending.size} estTokens=$estimatedTokens threshold=$threshold ctx=$ctxLimit thinking=$thinking")
         if (estimatedTokens < threshold) return
 
@@ -349,7 +370,7 @@ class ChatViewModel(
         var keptChars = 0
         for (msg in pending.asReversed()) {
             val len = promptText(msg).length
-            if (keepCount >= COMPACT_MIN_KEEP && (keepCount >= COMPACT_KEEP_RECENT || keptChars + len > keepBudgetChars)) break
+            if (keepCount >= COMPACT_MIN_KEEP && (keepCount >= cfg.keepRecent || keptChars + len > keepBudgetChars)) break
             keptChars += len
             keepCount++
         }
@@ -373,11 +394,15 @@ class ChatViewModel(
         }
         if (included.isEmpty()) return
 
-        val summaryPrompt = "Resuma a conversa abaixo em português, de forma objetiva e compacta (no máximo 150 palavras), " +
+        val summaryPrompt = "Resuma a conversa abaixo em português, de forma objetiva e compacta (no máximo ${cfg.summaryWords} palavras), " +
             "mantendo fatos, decisões, preferências e qualquer contexto que ainda seja relevante para continuar a " +
             "conversa. Não invente informação que não está no texto. Responda só com o resumo, sem introdução " +
             "nem comentários." + (if (model.supportsThinking) "\n/no_think" else "")
 
+        // Estimativas para a barra de status: contexto antes e depois (resumo + o que fica sem resumir).
+        val remainingChars = pending.sumOf { promptText(it).length } - included.sumOf { promptText(it).length }
+        val startedAt = android.os.SystemClock.elapsedRealtime()
+        _compactInfo.value = CompactInfo(convId, included.size, estimatedTokens, -1)
         _compacting.value = true
         val summaryText = try {
             // Passa pelo LlmService: carrega o modelo se preciso e usa o mutex.
@@ -387,8 +412,9 @@ class ChatViewModel(
                 listOf(LlmTurn(Role.USER, listOf(ContentPart.Text(transcript)))),
                 summaryPrompt,
                 conversationId = convId,
+                maxTokensOverride = cfg.summaryMaxTokens,
             ).toList().joinToString("")
-            splitThinking(raw).answer.trim().take(SUMMARY_MAX_CHARS)
+            splitThinking(raw).answer.trim().take(cfg.summaryMaxChars)
         } catch (e: LlmUnsupportedDeviceException) {
             Log.w(TAG, "Dispositivo não suporta LLM local", e)
             generation._unsupportedDevice.value = true
@@ -405,9 +431,12 @@ class ChatViewModel(
 
         if (summaryText.isNullOrBlank()) {
             Log.w(TAG, "summary empty, skipping")
+            _compactInfo.value = null
             return
         }
         chat.setSummary(convId, summaryText, included.last().id)
+        _compactInfo.value = CompactInfo(convId, included.size, estimatedTokens, (summaryText.length + remainingChars) / CHARS_PER_TOKEN)
+        Log.d(TAG, "compact took ${android.os.SystemClock.elapsedRealtime() - startedAt} ms")
         Log.d(TAG, "compacted: through=${included.last().id} included=${included.size} summaryChars=${summaryText.length}")
     }
 
@@ -445,8 +474,10 @@ class ChatViewModel(
         private const val COMPACT_KEEP_RECENT = 6
         private const val KEEP_RECENT_RATIO = 0.25
         private const val HISTORY_BUDGET_RATIO = 0.55
-        private const val SUMMARY_INPUT_RATIO = 0.5
-        private const val SUMMARY_MSG_MAX_CHARS = 1200
+        // Entrada menor e resumo curto = bem mais rapido (o resumo e incremental: ja inclui o anterior).
+        private const val SUMMARY_INPUT_RATIO = 0.35
+        private const val SUMMARY_MSG_MAX_CHARS = 800
+        private const val SUMMARY_MAX_TOKENS = 400
         private const val SUMMARY_MAX_CHARS = 1500
 
         val Factory = viewModelFactory {

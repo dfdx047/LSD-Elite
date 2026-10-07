@@ -73,6 +73,7 @@ fun InferenceDialog(
     var ctx by remember { mutableStateOf(initial.ctx) }
     var maxText by remember { mutableStateOf(if (initial.maxTokens > 0) initial.maxTokens.toString() else "") }
     var meta by remember { mutableStateOf<GgufMeta.Info?>(null) }
+    var compactCfg by remember { mutableStateOf(com.dfdx047.lsdelite.ai_engine.CompactSettingsStore.get(context)) }
 
     // Sem chat ainda (conversa nova), so existe o global; com chat, o padrao e ajustar so este chat.
     var applyAll by remember { mutableStateOf(conversationId == null) }
@@ -156,7 +157,7 @@ fun InferenceDialog(
                 // ---- Contexto
                 InfSectionTitle(stringResource(R.string.inf_section_context))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (listOf(0) + InferenceMath.CONTEXT_STEPS).forEach { c ->
+                    (listOf(0) + InferenceMath.CONTEXT_STEPS.filter { it >= ContextSize.MIN_CTX }).forEach { c ->
                         val value = if (c == 0) defaultCtx else c
                         FilterChip(
                             selected = ctx == c,
@@ -191,6 +192,10 @@ fun InferenceDialog(
                     placeholder = { Text("0") },
                     supportingText = { Text(stringResource(R.string.inf_max_hint)) },
                 )
+                // ---- Auto-compact
+                InfSectionTitle(stringResource(R.string.compact_section))
+                CompactSettingsPanel(compactCfg, onChange = { compactCfg = it })
+
                 InfNote(stringResource(R.string.inf_reload_note))
 
                 if (conversationId != null) {
@@ -213,6 +218,7 @@ fun InferenceDialog(
             TextButton(onClick = {
                 val max = maxText.toIntOrNull() ?: 0
                 val chosen = InferenceSettings(threads = threads, ctx = ctx, maxTokens = max)
+                com.dfdx047.lsdelite.ai_engine.CompactSettingsStore.set(context, compactCfg)
                 scope.launch {
                     if (conversationId != null && !applyAll) {
                         // So este chat: nao mexe no global.

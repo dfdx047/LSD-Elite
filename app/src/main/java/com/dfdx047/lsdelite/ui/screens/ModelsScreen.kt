@@ -41,9 +41,13 @@ fun ModelsScreen(onBack: () -> Unit) {
     val vm: ModelsViewModel = viewModel(factory = ModelsViewModel.Factory)
     val statuses by vm.status.collectAsStateWithLifecycle()
     val storage by vm.storageBytes.collectAsStateWithLifecycle()
+    val updates by vm.updates.collectAsStateWithLifecycle()
+    val checking by vm.checkingUpdates.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.checkUpdates() }
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf<AiModel?>(null) }
     var confirmHeavyDownload by remember { mutableStateOf<AiModel?>(null) }
+    var confirmUpdate by remember { mutableStateOf<AiModel?>(null) }
 
     SubScreen(stringResource(R.string.models_title), onBack) {
         item {
@@ -53,6 +57,15 @@ fun ModelsScreen(onBack: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
+        }
+        item {
+            androidx.compose.material3.TextButton(
+                onClick = { vm.checkUpdates(force = true) },
+                enabled = !checking,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
+                Text(stringResource(if (checking) R.string.models_checking_updates else R.string.models_check_updates))
+            }
         }
         listOf(
             R.string.picker_section_chat to ModelKind.LLM_CHAT,
@@ -78,10 +91,25 @@ fun ModelsScreen(onBack: () -> Unit) {
                         },
                         onCancel = { vm.cancel(model) },
                         onDelete = { confirmDelete = model },
+                        updateAvailable = model.id in updates,
+                        onUpdate = { confirmUpdate = model },
                     )
                 }
             }
         }
+    }
+
+    confirmUpdate?.let { model ->
+        ConfirmDialog(
+            title = stringResource(R.string.model_update_title, model.shortName),
+            body = stringResource(R.string.model_update_body),
+            confirmLabel = stringResource(R.string.model_update),
+            onConfirm = {
+                vm.update(model)
+                confirmUpdate = null
+            },
+            onDismiss = { confirmUpdate = null },
+        )
     }
 
     confirmDelete?.let { model ->
@@ -128,6 +156,8 @@ private fun ModelCard(
     onDownload: () -> Unit,
     onCancel: () -> Unit,
     onDelete: () -> Unit,
+    updateAvailable: Boolean,
+    onUpdate: () -> Unit,
 ) {
     val context = LocalContext.current
     Surface(
@@ -167,14 +197,36 @@ private fun ModelCard(
                         OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.model_cancel)) }
                     }
                 }
-                ModelStatus.Ready -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.model_ready),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.model_delete)) }
+                ModelStatus.Ready -> {
+                    if (updateAvailable) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(R.string.model_update_available),
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                FilledTonalButton(onClick = onUpdate) { Text(stringResource(R.string.model_update)) }
+                            }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.model_ready),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.model_delete)) }
+                    }
                 }
                 is ModelStatus.Failed -> {
                     Text(stringResource(R.string.model_error, status.message), color = MaterialTheme.colorScheme.error)

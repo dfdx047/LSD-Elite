@@ -46,9 +46,9 @@ class CatalogFilteringTest {
     }
 
     @Test
-    fun filterForEdition_store_has_only_4_text_models_no_diffusion() {
+    fun filterForEdition_store_has_only_commercial_text_models_no_diffusion() {
         val storeCatalog = ModelCatalog.filterForEdition(ModelCatalog.fullCatalogForTest, commercialEdition = true)
-        assertEquals("Store deve ter exatamente 4 modelos", 4, storeCatalog.size)
+        assertEquals("Store deve ter exatamente 10 modelos", 10, storeCatalog.size)
         assertTrue("Todos devem ser LLM_CHAT ou LLM_CODER", storeCatalog.all {
             it.kind == ModelKind.LLM_CHAT || it.kind == ModelKind.LLM_CODER
         })
@@ -56,15 +56,18 @@ class CatalogFilteringTest {
         val expectedIds = setOf(
             "Qwen/Qwen3-8B-GGUF", "Qwen/Qwen3-4B-GGUF",
             "Qwen/Qwen2.5-7B-Instruct-GGUF", "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
+            "Qwen/Qwen3-1.7B-GGUF", "Qwen/Qwen3-0.6B-GGUF", "unsloth/Phi-4-mini-instruct-GGUF",
+            "unsloth/Qwen3.5-2B-GGUF", "google/gemma-4-E2B-it-qat-q4_0-gguf",
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
         )
-        assertEquals("Store deve ter os 4 comerciais corretos", expectedIds, storeCatalog.map { it.id }.toSet())
+        assertEquals("Store deve ter os comerciais corretos", expectedIds, storeCatalog.map { it.id }.toSet())
     }
 
     @Test
     fun filterForEdition_personal_has_all_models() {
         val personalCatalog = ModelCatalog.filterForEdition(ModelCatalog.fullCatalogForTest, commercialEdition = false)
-        assertEquals("Personal deve ter todos os 7 modelos", 7, personalCatalog.size)
-        assertEquals("Personal deve ter 6 textos", 6, personalCatalog.count { it.kind != ModelKind.DIFFUSION })
+        assertEquals("Personal deve ter todos os 13 modelos", 13, personalCatalog.size)
+        assertEquals("Personal deve ter 12 textos", 12, personalCatalog.count { it.kind != ModelKind.DIFFUSION })
         assertEquals("Personal deve ter 1 DIFFUSION", 1, personalCatalog.count { it.kind == ModelKind.DIFFUSION })
     }
 }

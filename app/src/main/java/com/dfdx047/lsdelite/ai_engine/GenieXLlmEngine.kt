@@ -76,7 +76,7 @@ class GenieXLlmEngine(private val context: Context) : LlmEngine {
             ModelConfig(nCtx = 0, nGpuLayers = 0, enable_thinking = thinking)
         } else {
             // O LlmService ja entregou os ajustes certos (do chat ou globais) por configure().
-            val ctx = inference.ctx.takeIf { it > 0 } ?: ContextSize.defaultForGguf(model, thinking)
+            val ctx = inference.ctx.takeIf { it > 0 }?.coerceAtLeast(ContextSize.MIN_CTX) ?: ContextSize.defaultForGguf(model, thinking)
             loadedCtx = ctx
             ModelConfig(nCtx = ctx, nGpuLayers = params.second, enable_thinking = thinking, nThreads = if (inference.threads > 0) inference.threads else if (backend == ComputeBackend.CPU) 4 else 0)
         }
